@@ -88,6 +88,46 @@ struct TableEntry {
 };
 ```
 
+### Table Entry Padding Rationale
+
+The Table Entry is fixed at 384 bytes, but the defined fields only account for 280 bytes:
+
+| Field | Size | Description |
+|-------|------|-------------|
+| `hash` | 8 bytes | xxhash3-64 of the name (seed = 0x2FE7) |
+| `offset` | 8 bytes | Offset from start of shared memory |
+| `size` | 8 bytes | Total allocated size in bytes |
+| `name` | 256 bytes | Null-terminated name (max 255 bytes) |
+| **Total defined fields** | **280 bytes** | |
+| **Padding** | **104 bytes** | Reserved space (384 - 280) |
+
+The 104 bytes of padding serves several purposes:
+
+**1. Fixed-Size Entries for O(1) Indexing**
+The primary purpose is to make each table entry exactly 384 bytes. This allows for O(1) indexing into the table array — the offset of entry N can be computed directly as `32 + N * 384` without parsing variable-length entries sequentially.
+
+**2. Simplification**
+Fixed-size entries simplify lookup and allocation logic. The table allocator increments `next_offset` by 384 bytes per entry, and all language implementations use the same simple calculation. This aligns with the project's design philosophy of "Simplicity Through Constraints."
+
+**3. Future Extensibility**
+The padding provides room for future fields or metadata that may be added in future format versions without breaking the 384-byte entry size contract, preserving backward compatibility with existing readers.
+
+**4. Alignment**
+384 bytes is a multiple of 8, 16, 32, and 64 bytes (384 = 6 × 64 bytes = 6 cache lines), ensuring proper memory alignment across architectures and cache-friendly access patterns.
+
+**Why 384 Bytes?**
+The size was chosen in v3.0 to accommodate the expanded fields (hash, 64-bit offset, 64-bit size, and 256-byte name for descriptive identifiers up to 255 characters) while rounding up to a cache-line-friendly multiple. The previous v1.2 format used 48-byte entries (without hash, with shorter names); v3.0's 384-byte entries enable the hash-first lookup strategy and longer descriptive names.
+
+**Zero Initialization**
+The entire shared memory segment (including the 104 bytes of padding per entry) is zeroed on creation. The implementation varies by platform and language:
+
+| Platform | C++ | Go | Rust |
+|----------|-----|----|------|
+| **Linux** | Explicit `memset` | Kernel zero-fill (`ftruncate` + `mmap`) | Kernel zero-fill |
+| **macOS** | Explicit `memset` | Explicit zero loop | Explicit `write_bytes` |
+
+Zeroed padding ensures consistent, predictable behavior across platforms and languages. It also aids debugging: non-zero padding values clearly indicate memory corruption or uninitialized data.
+
 ### Lookup Strategy: Hash-First Linear Search
 
 Table lookup uses a hash-first comparison for fast rejection:

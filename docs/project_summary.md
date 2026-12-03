@@ -1,112 +1,81 @@
-# ZeroSHM Project Summary
+# ZeroSHM: High-Performance Cross-Language Shared Memory System
 
-**High-performance cross-language shared memory system.**
+**What it is:**
+ZeroSHM is a library for zero-copy data sharing between processes on a single machine, with parallel native implementations in **C++23**, **Go**, and **Rust**. Inspired by Alex Towell's zeroipc, it drops C and Python support in favor of these three languages. No serialization, no bindings — each language reads and writes the same binary format directly.
 
-ZeroIPC is a library for zero-copy data sharing between processes on a single machine, with parallel native implementations in **C++23**, **Go**, and **Rust**. No serialization, no bindings -- each language implementation reads and writes the same binary format directly.
+## Core Architecture
 
----
+**Shared Memory Management:**
+All three languages use POSIX shared memory (`shm_open` + `mmap`) with identical APIs:
+- `create()`/`new()` — creates a segment, zeros memory, initializes table
+- `open()` — opens an existing segment
+- `allocate(name, size)` — reserves space via the table
+- `find(name)` — looks up an entry by name
 
-## Core Philosophy
+**Binary Format (The Cross-Language Contract):**
+The Table at the beginning of shared memory enables cross-language compatibility:
 
-The project is built on two foundational documents:
-
-### The Single-Machine Thesis
-
-Shared memory IPC on a single machine is a *fundamentally different computational model* than distributed systems over a network:
-
-- **Guaranteed delivery** -- writes to RAM always succeed; no packet loss
-- **Bounded latency** -- 50-200ns vs 50-100μs for TCP localhost
-- **Causal ordering** -- provided by CPU memory fences, not vector clocks
-- **Shared mutable state** -- processes share actual bits, not copies
-
-This enables **100-1000x latency improvement** over network-style IPC by eliminating serialization, protocol overhead, and kernel involvement.
-
-### Design Philosophy: Simplicity Through Constraints
-
-ZeroIPC makes deliberate constraints that enable extraordinary simplicity and performance:
-
-- **Stack/bump allocation** -- O(1), no fragmentation, no individual deallocation
-- **Fixed-size tables** with compile-time limits
-- **Minimal metadata** -- hash + offset + size + name, no type information
-- **Trivially-copyable types only** -- zero-copy, no serialization
-
-Explicitly rejected: complex allocators, defragmentation, serialization, network transparency, persistence.
-
----
-
-## Architecture
-
-### Shared Memory Management
-
-All three languages use **POSIX shared memory** (`shm_open` + `mmap`) with identical APIs:
-
-| Operation | Description |
-|-----------|-------------|
-| `create()`/`new()` | Creates a segment, zeros memory, initializes table |
-| `open()` | Opens an existing segment |
-| `allocate(name, size)` | Reserves space via the table |
-| `find(name)` | Looks up an entry by name |
-
-### Binary Format (The Cross-Language Contract)
-
-The **Table** at the beginning of shared memory enables cross-language compatibility:
-
-**Header (32 bytes):**
-- magic: `uint32` (0x5A53484D = 'ZSHM')
-- version: `uint32` (3)
-- entry_count: `uint32`
-- max_entries: `uint32`
-- memory_size: `uint64`
-- next_offset: `uint64`
-
-**Entry (384 bytes):**
-- hash: `uint64` (xxhash3-64 of name, seed 0x2FE7)
-- offset: `uint64`
-- size: `uint64`
-- name: `[256]byte` (null-terminated, max 254 chars)
-- padding: 104 bytes
+- **Header (32 bytes):** magic (`0x5A53484D` = 'ZSHM'), version (3), entry_count, max_entries, memory_size, next_offset
+- **Entry (384 bytes):** hash (xxhash3-64 of name, seed `0x2FE7`), offset, size, name (256 bytes, null-terminated), padding
+- **Hash-first lookup:** computes xxhash3-64 of the name (8-byte comparison) before scanning entries, with full string comparison as a collision fallback
 
 All integers are **little-endian**. The 384-byte Entry size is identical across C++, Go, and Rust.
 
-**Hash-first lookup**: computes xxhash3-64 of the name (8-byte comparison) before scanning entries, with full string comparison as a collision fallback.
+## Data Structures
 
-### Data Structures
-
-The library provides **8 core + 9 sync + 4 codata** structures:
+The library provides **8 core + 10 sync + 4 codata** structures:
 
 **Core Data Structures** (all three languages):
-- `Array<T>` -- contiguous typed array
-- `Queue<T>` -- lock-free MPMC (Vyukov algorithm)
-- `Stack<T>` -- LIFO structure
-- `Map<K,V>` / `Table` -- key-value lookup
-- `Set<T>` -- unique elements
-- `Ring<T>` -- circular buffer (SPSC)
-- `Pool<T>` -- object pool with free list
+- `Array<T>` — contiguous typed array
+- `Queue<T>` — lock-free MPMC (Vyukov algorithm)
+- `Stack<T>` — LIFO structure (4-state CAS)
+- `Map<K,V>` / `Table` — key-value lookup
+- `Set<T>` — unique elements
+- `Ring<T>` — circular buffer (SPSC)
+- `Pool<T>` — object pool with free list
 
-**Synchronization Primitives**:
-- `Mutex`, `RwLock`, `Semaphore` -- cross-process locks
-- `Barrier`, `Latch`, `Once` -- coordination
-- `Event`, `Signal` -- notification
+**Synchronization Primitives:**
+- `Mutex` (wraps binary Semaphore), `RwLock`, `Semaphore` — cross-process locks
+- `Barrier`, `Latch`, `Once` — coordination
+- `Event`, `Signal`, `Latest` — notification (Latest supports true OS-level blocking via pthread condition variables)
 
 **Co-data Structures** (C++ and Rust):
-- `Channel<T>` -- producer-consumer stream
-- `Stream<T>` -- append-only log
-- `Future<T>` -- async result
-- `Lazy<T>` -- on-demand initialization
+- `Channel<T>` — producer-consumer stream
+- `Stream<T>` — append-only log
+- `Future<T>` — async result
+- `Lazy<T>` — on-demand initialization
 
-### The Vyukov MPMC Queue
+## The Vyukov MPMC Queue
 
-The flagship data structure, claiming **30ns latency** and **119M ops/sec**:
-
+The flagship data structure:
 - **Lock-free** multi-producer multi-consumer bounded queue
-- **Binary layout**: Header (16 bytes: head, tail, capacity, elem_size) + data array + 8-aligned sequence array
+- **Binary layout:** Header (16 bytes: head, tail, capacity, elem_size) + data array + 8-aligned sequence array
 - **Capacity** rounded up to power of two for wraparound safety
-- **Algorithm**:
-  - Push: CAS tail → write data → publish via sequence store (release)
-  - Pop: CAS head → read data → release slot via sequence store
-- **Per-slot sequence numbers** enable lock-free coordination without locks
+- **Algorithm:** Push: CAS tail → write data → publish via sequence store (release). Pop: CAS head → read data → release slot via sequence store
+- **Performance:** ~1.48ns/op (Go), ~27ns (C++), 160M ops/sec single-thread (Rust)
 
----
+## Design Philosophy: Simplicity Through Constraints
+
+The project makes deliberate constraints that enable extraordinary simplicity and performance:
+
+- **Stack/bump allocation** — O(1), no fragmentation, no individual deallocation
+- **Fixed-size tables** with runtime configuration (determined at creation time)
+- **Minimal metadata** — hash + offset + size + name, no type information
+- **Trivially-copyable types only** — zero-copy, no serialization
+- **8-byte section alignment** — every section within a structure starts on an 8-byte boundary
+
+Explicitly rejected: complex allocators, defragmentation, serialization, network transparency, persistence.
+
+## The Single-Machine Thesis
+
+The project is built on the premise that shared memory IPC on a single machine is a *fundamentally different computational model* than distributed systems over a network:
+
+- **Guaranteed delivery** — writes to RAM always succeed; no packet loss
+- **Bounded latency** — 50-200ns vs 50-100μs for TCP localhost
+- **Causal ordering** — provided by CPU memory fences, not vector clocks
+- **Shared mutable state** — processes share actual bits, not copies
+
+This enables **100-1000x latency improvement** over network-style IPC by eliminating serialization, protocol overhead, and kernel involvement.
 
 ## Language-Specific Details
 
@@ -118,82 +87,42 @@ The flagship data structure, claiming **30ns latency** and **119M ops/sec**:
 | **Safety** | Raw pointers, manual bounds | `unsafe` for atomic access | `unsafe` blocks, `Send + Sync` impls |
 | **Hash** | `detail/xxhash.h` | `github.com/zeebo/xxh3` | `xxhash-rust` |
 
----
-
 ## Cross-Language Interop
 
-The `interop/` directory contains tests for **all language pairs**:
-
-- `test_cpp_go_interop.sh` -- C++ ↔ Go
-- `test_go_cpp_interop.sh` -- Go ↔ C++
-- `test_rust_cpp_interop.sh` -- Rust ↔ C++
-- `test_rust_go_interop.sh` -- Rust ↔ Go
+The `interop/` directory contains tests for all language pairs:
+- C++ ↔ Go
+- Go ↔ C++
+- Rust ↔ C++
+- Rust ↔ Go
 
 Interop tests use a writer/reader pattern: one language creates shared memory and writes data structures, another language opens the same segment and reads the data. This validates binary format compatibility.
-
----
 
 ## Build System
 
 Top-level `Makefile` orchestrates all implementations:
+- `make all` — Build C++, Go, Rust
+- `make generate` — Evaluates `constants.pkl` and generates language-specific constant files
+- `make test` — Run all tests
+- `make interop` — Run cross-language interop tests
+- `make clean` — Clean all build artifacts
 
-```bash
-make all          # Build C++, Go, Rust
-make cpp          # Build C++ (CMake)
-make go           # Build Go
-make rust         # Build Rust (Cargo)
-make test         # Run all tests
-make test-cpp     # Run C++ tests (ctest)
-make test-go      # Run Go tests
-make test-rust    # Run Rust tests (cargo test)
-make interop      # Run cross-language interop tests
-make cli          # Build Go CLI tool
-make clean        # Clean all build artifacts
-```
+The shared `constants.pkl` file defines the binary format contract (magic number, version, hash seed, sizes) that all implementations must agree on. It's evaluated by Pkl and generates:
+- C++: `constants_generated.h`
+- Go: `constants_generated.go`
+- Rust: `constants_generated.rs`
 
----
+## Examples
 
-## Performance Claims
+The `examples/` directory contains 10 working examples in all three languages, demonstrating the full feature set from basic producer-consumer patterns to advanced compositions of multiple structure types. All 23 ZeroSHM interfaces are covered.
+
+## Performance
 
 | Metric | Value |
 |--------|-------|
-| Queue latency | 30ns (Vyukov MPMC) |
-| Queue throughput | 119M ops/sec single-thread |
-| Array bandwidth | 14.4 GB/s read |
-
-Real benchmarks comparing communication patterns:
-
-| Method | Latency | Throughput |
-|--------|---------|------------|
-| TCP localhost | 50-100 μs | 2-5 GB/s |
-| Unix socket | 20-50 μs | 5-10 GB/s |
-| Pipe | 10-30 μs | 3-6 GB/s |
-| Shared memory | 50-200 ns | 40+ GB/s |
-| ZeroIPC queue | 100-150 ns | 8M+ ops/s |
-
----
-
-## When to Use
-
-**Use ZeroIPC if you have:**
-- Multiple processes on a single node
-- Performance-critical requirements (nanosecond latency)
-- Known data structures at compile time
-- Need for zero-overhead reads
-- Simulation or real-time systems
-
-**Don't use if you need:**
-- General-purpose shared memory allocation
-- Dynamic structure creation/destruction
-- Network-distributed communication
-- Arbitrary container types
-
----
+| Queue latency | 1.48ns/op (Go), 27ns (C++) |
+| Queue throughput | 160M ops/sec single-thread (Rust) |
+| Array bandwidth | 10.8 GB/s read (Rust) |
 
 ## Key Takeaway
 
-ZeroIPC demonstrates that **constraints are features**: by deliberately limiting scope (single-machine, trivially-copyable types, stack allocation, fixed tables), it achieves extraordinary simplicity and performance that general-purpose systems cannot match. The 384-byte Entry format and Vyukov queue algorithm are replicated identically across C++, Go, and Rust, enabling true zero-copy IPC between processes written in different languages.
-
----
-
-*Validated by production systems: Unity's Burst Compiler/Job System, LMAX Disruptor, NASA JPL Coding Standard.*
+ZeroSHM demonstrates that **constraints are features**: by deliberately limiting scope (single-machine, trivially-copyable types, stack allocation, fixed tables), it achieves extraordinary simplicity and performance that general-purpose systems cannot match. The 384-byte Entry format and Vyukov queue algorithm are replicated identically across C++, Go, and Rust, enabling true zero-copy IPC between processes written in different languages.
