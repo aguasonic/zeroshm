@@ -1,0 +1,11 @@
+[package]
+name = "zeroshm-advanced-collections-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "task_engine"
+path = "src/task_engine.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

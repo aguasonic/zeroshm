@@ -1,0 +1,15 @@
+[package]
+name = "zeroshm-latest-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "gauge_producer"
+path = "src/gauge_producer.rs"
+
+[[bin]]
+name = "gauge_consumer"
+path = "src/gauge_consumer.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

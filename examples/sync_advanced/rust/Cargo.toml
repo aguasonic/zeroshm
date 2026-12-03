@@ -1,0 +1,15 @@
+[package]
+name = "zeroshm-sync-advanced-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "manager"
+path = "src/manager.rs"
+
+[[bin]]
+name = "worker"
+path = "src/worker.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

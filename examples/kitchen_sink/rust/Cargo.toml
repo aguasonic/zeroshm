@@ -1,0 +1,11 @@
+[package]
+name = "zeroshm-kitchen-sink-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "scheduler"
+path = "src/scheduler.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

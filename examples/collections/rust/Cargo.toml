@@ -1,0 +1,11 @@
+[package]
+name = "zeroshm-collections-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "session_manager"
+path = "src/session_manager.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

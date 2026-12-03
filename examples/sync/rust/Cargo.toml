@@ -1,0 +1,15 @@
+[package]
+name = "zeroshm-sync-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "coordinator"
+path = "src/coordinator.rs"
+
+[[bin]]
+name = "worker"
+path = "src/worker.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

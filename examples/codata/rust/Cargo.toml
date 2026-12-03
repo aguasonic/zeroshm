@@ -1,0 +1,23 @@
+[package]
+name = "zeroshm-codata-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "producer"
+path = "src/producer.rs"
+
+[[bin]]
+name = "consumer"
+path = "src/consumer.rs"
+
+[[bin]]
+name = "subscriber_a"
+path = "src/subscriber_a.rs"
+
+[[bin]]
+name = "subscriber_b"
+path = "src/subscriber_b.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }

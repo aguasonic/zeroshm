@@ -1,0 +1,12 @@
+[package]
+name = "zeroshm-interop-rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "consumer"
+path = "src/consumer.rs"
+
+[dependencies]
+zeroshm = { path = "../../../rust/zeroshm" }
+
