@@ -14,10 +14,12 @@
 //! - padding: i32 at offset 12 -- alignment padding
 
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{SEMAPHORE_WAITING_OFFSET, SEMAPHORE_MAX_COUNT_OFFSET, SEMAPHORE_PADDING_OFFSET};
+use crate::layout::{
+    SEMAPHORE_MAX_COUNT_OFFSET, SEMAPHORE_PADDING_OFFSET, SEMAPHORE_WAITING_OFFSET,
+};
 use crate::memory::Memory;
-use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
 
 /// Size of the semaphore header in bytes.
 pub const SEMAPHORE_HEADER_SIZE: usize = 16;
@@ -58,12 +60,7 @@ impl Semaphore {
     /// * `name` -- Name for the semaphore (stored in the table)
     /// * `initial_count` -- Initial permit count (must be non-negative)
     /// * `max_count` -- Maximum count (0 = unbounded, 1 = binary/mutex-like)
-    pub fn new(
-        memory: &Memory,
-        name: &str,
-        initial_count: i32,
-        max_count: i32,
-    ) -> Result<Self> {
+    pub fn new(memory: &Memory, name: &str, initial_count: i32, max_count: i32) -> Result<Self> {
         if initial_count < 0 {
             return Err(ZeroShmError::SizeError(
                 "initial count must be non-negative".to_string(),
@@ -100,7 +97,10 @@ impl Semaphore {
                 .as_ref()
                 .unwrap()
                 .store(0, Ordering::Relaxed);
-            std::ptr::write(base.add(SEMAPHORE_MAX_COUNT_OFFSET).cast::<i32>(), max_count);
+            std::ptr::write(
+                base.add(SEMAPHORE_MAX_COUNT_OFFSET).cast::<i32>(),
+                max_count,
+            );
             std::ptr::write(base.add(SEMAPHORE_PADDING_OFFSET).cast::<i32>(), 0);
         }
 
@@ -124,7 +124,7 @@ impl Semaphore {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "semaphore '{}' not found",
                     name
-                )))
+                )));
             }
         };
 

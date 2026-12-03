@@ -42,7 +42,7 @@ type Latest[T any] struct {
 	name        string
 	offset      int // offset of header in shared memory
 	elemSize    int
-	payloadSize int // align_up(elemSize, 8) + 8 (version)
+	payloadSize int                // align_up(elemSize, 8) + 8 (version)
 	mutex       *C.pthread_mutex_t // pointer to mutex in shared memory
 	cond        *C.pthread_cond_t  // pointer to condvar in shared memory
 }

@@ -17,11 +17,11 @@
 
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{align8, QUEUE_TAIL_OFFSET, QUEUE_CAPACITY_OFFSET, QUEUE_ELEM_SIZE_OFFSET};
+use crate::layout::{QUEUE_CAPACITY_OFFSET, QUEUE_ELEM_SIZE_OFFSET, QUEUE_TAIL_OFFSET, align8};
 use crate::memory::Memory;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Size of the queue header in bytes.
 const QUEUE_HEADER_SIZE: usize = 16;
@@ -104,8 +104,15 @@ impl<T: Pod> Queue<T> {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicU32>()).store(0, Ordering::Relaxed); // head
-            base.add(QUEUE_TAIL_OFFSET).cast::<AtomicU32>().as_ref().unwrap().store(0, Ordering::Relaxed); // tail
-            std::ptr::write(base.add(QUEUE_CAPACITY_OFFSET).cast::<u32>(), capacity as u32); // capacity (non-atomic write during init)
+            base.add(QUEUE_TAIL_OFFSET)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+                .store(0, Ordering::Relaxed); // tail
+            std::ptr::write(
+                base.add(QUEUE_CAPACITY_OFFSET).cast::<u32>(),
+                capacity as u32,
+            ); // capacity (non-atomic write during init)
             std::ptr::write(base.add(QUEUE_ELEM_SIZE_OFFSET).cast::<u32>(), elem_size); // elem_size
         }
 
@@ -149,25 +156,23 @@ impl<T: Pod> Queue<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "queue '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
         let offset = offset as usize;
 
         // Read header fields
-        let capacity = unsafe {
-            memory.at(offset + 8).cast::<u32>().read_unaligned()
-        };
-        let stored_elem_size = unsafe {
-            memory.at(offset + 12).cast::<u32>().read_unaligned()
-        };
+        let capacity = unsafe { memory.at(offset + 8).cast::<u32>().read_unaligned() };
+        let stored_elem_size = unsafe { memory.at(offset + 12).cast::<u32>().read_unaligned() };
 
         // Validate element size
         if stored_elem_size != T::SIZE as u32 {
             return Err(ZeroShmError::SizeError(format!(
                 "element size mismatch for '{}': stored {}, expected {} (wrong element type?)",
-                name, stored_elem_size, T::SIZE
+                name,
+                stored_elem_size,
+                T::SIZE
             )));
         }
 
@@ -201,8 +206,7 @@ impl<T: Pod> Queue<T> {
 
     /// Returns a pointer to the sequence number for a given slot.
     fn seq_ptr(&self, slot: u32) -> *const AtomicU32 {
-        let seq_start =
-            self.offset + QUEUE_HEADER_SIZE + align8(self.capacity as usize * T::SIZE);
+        let seq_start = self.offset + QUEUE_HEADER_SIZE + align8(self.capacity as usize * T::SIZE);
         let ptr = seq_start + (slot as usize) * 4;
         self.memory.at(ptr).cast::<AtomicU32>()
     }
@@ -464,7 +468,10 @@ mod tests {
         // Queue should be full now
         assert!(queue.is_full());
         let result = queue.try_push(99);
-        assert!(matches!(result, Err(ZeroShmError::Timeout)), "push to full queue should fail");
+        assert!(
+            matches!(result, Err(ZeroShmError::Timeout)),
+            "push to full queue should fail"
+        );
 
         // Pop all 8 items and verify FIFO order
         for i in 0..8 {
@@ -546,10 +553,7 @@ mod tests {
         let mut consumer_handles = vec![];
         for _ in 0..num_consumers {
             let q = Arc::clone(&queue);
-            let counters = counters
-                .iter()
-                .map(|c| Arc::clone(c))
-                .collect::<Vec<_>>();
+            let counters = counters.iter().map(|c| Arc::clone(c)).collect::<Vec<_>>();
             let handle = thread::spawn(move || {
                 loop {
                     match q.try_pop() {
@@ -767,4 +771,3 @@ mod tests {
         drop(memory);
     }
 }
-

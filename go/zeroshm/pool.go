@@ -89,10 +89,10 @@ func NewPool[T Numeric](memory *Memory, name string, capacity int) (*Pool[T], er
 	// Initialize header
 	data := memory.data
 	binary.LittleEndian.PutUint64(data[offset+PoolFreeHeadOffset:offset+PoolFreeHeadOffset+U64Size], poolPackTagged(0, 0)) // free_head = (index=0, gen=0)
-	binary.LittleEndian.PutUint32(data[offset+PoolAllocatedOffset:offset+PoolAllocatedOffset+U32Size], 0)                   // allocated = 0
-	binary.LittleEndian.PutUint32(data[offset+PoolPaddingOffset:offset+PoolPaddingOffset+U32Size], 0)                  // padding_ = 0
-	binary.LittleEndian.PutUint32(data[offset+PoolCapacityOffset:offset+PoolCapacityOffset+U32Size], uint32(capacity))   // capacity
-	binary.LittleEndian.PutUint32(data[offset+PoolElemSizeOffset:offset+PoolElemSizeOffset+U32Size], uint32(elemSize))   // elem_size
+	binary.LittleEndian.PutUint32(data[offset+PoolAllocatedOffset:offset+PoolAllocatedOffset+U32Size], 0)                  // allocated = 0
+	binary.LittleEndian.PutUint32(data[offset+PoolPaddingOffset:offset+PoolPaddingOffset+U32Size], 0)                      // padding_ = 0
+	binary.LittleEndian.PutUint32(data[offset+PoolCapacityOffset:offset+PoolCapacityOffset+U32Size], uint32(capacity))     // capacity
+	binary.LittleEndian.PutUint32(data[offset+PoolElemSizeOffset:offset+PoolElemSizeOffset+U32Size], uint32(elemSize))     // elem_size
 
 	// Initialize free list -- all nodes are free
 	nodesStart := offset + PoolHeaderSize

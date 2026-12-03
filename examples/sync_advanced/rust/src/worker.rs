@@ -70,13 +70,19 @@ fn main() {
 
     // Open task counter array
     let task_counts: Array<i64> = Array::open(&mem, "task_counts").unwrap_or_else(|e| {
-        eprintln!("Worker {}: failed to open task counter array: {}", worker_id, e);
+        eprintln!(
+            "Worker {}: failed to open task counter array: {}",
+            worker_id, e
+        );
         process::exit(1);
     });
 
     // Open total tasks counter
     let total_tasks: Array<i64> = Array::open(&mem, "total_tasks").unwrap_or_else(|e| {
-        eprintln!("Worker {}: failed to open total tasks counter: {}", worker_id, e);
+        eprintln!(
+            "Worker {}: failed to open total tasks counter: {}",
+            worker_id, e
+        );
         process::exit(1);
     });
 
@@ -88,11 +94,18 @@ fn main() {
     });
 
     // Wait for work available signal (version change from 0)
-    if !work_signal.wait_for_change(0, Duration::from_secs(30)).unwrap_or(false) {
+    if !work_signal
+        .wait_for_change(0, Duration::from_secs(30))
+        .unwrap_or(false)
+    {
         eprintln!("Worker {}: timeout waiting for work signal", worker_id);
         process::exit(1);
     }
-    println!("Worker {}: work available (signal value={})", worker_id, work_signal.get().unwrap());
+    println!(
+        "Worker {}: work available (signal value={})",
+        worker_id,
+        work_signal.get().unwrap()
+    );
 
     // Perform tasks
     for task in 0..NUM_TASKS {
@@ -123,7 +136,9 @@ fn main() {
 
         println!(
             "Worker {}: completed task {} (semaphore count={})",
-            worker_id, task, sem.count()
+            worker_id,
+            task,
+            sem.count()
         );
     }
 

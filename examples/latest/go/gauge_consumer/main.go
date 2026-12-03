@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	shmName      = "/zeroshm_latest"
-	latestName   = "gauge"
-	numReads     = 10
-	waitTimeout  = 5 * time.Second
+	shmName     = "/zeroshm_latest"
+	latestName  = "gauge"
+	numReads    = 10
+	waitTimeout = 5 * time.Second
 )
 
 func main() {

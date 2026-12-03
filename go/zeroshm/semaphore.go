@@ -68,10 +68,10 @@ func NewSemaphore(memory *Memory, name string, initialCount, maxCount int32) (*S
 	data := memory.data
 
 	// Write header
-	binary.LittleEndian.PutUint32(data[offset:], uint32(initialCount))  // count
-	binary.LittleEndian.PutUint32(data[offset+4:], 0)                   // waiting
-	binary.LittleEndian.PutUint32(data[offset+8:], uint32(maxCount))    // max_count
-	binary.LittleEndian.PutUint32(data[offset+12:], 0)                  // padding
+	binary.LittleEndian.PutUint32(data[offset:], uint32(initialCount)) // count
+	binary.LittleEndian.PutUint32(data[offset+4:], 0)                  // waiting
+	binary.LittleEndian.PutUint32(data[offset+8:], uint32(maxCount))   // max_count
+	binary.LittleEndian.PutUint32(data[offset+12:], 0)                 // padding
 
 	return &Semaphore{
 		memory:   memory,

@@ -83,10 +83,10 @@ func NewSet[T Numeric](memory *Memory, name string, capacity int) (*Set[T], erro
 
 	// Initialize header
 	data := memory.data
-	binary.LittleEndian.PutUint32(data[offset+SetSizeOffset:offset+SetSizeOffset+U32Size], 0)           // size = 0
+	binary.LittleEndian.PutUint32(data[offset+SetSizeOffset:offset+SetSizeOffset+U32Size], 0)                        // size = 0
 	binary.LittleEndian.PutUint32(data[offset+SetCapacityOffset:offset+SetCapacityOffset+U32Size], uint32(capacity)) // capacity
 	binary.LittleEndian.PutUint32(data[offset+SetElemSizeOffset:offset+SetElemSizeOffset+U32Size], uint32(elemSize)) // elem_size
-	binary.LittleEndian.PutUint32(data[offset+SetReservedOffset:offset+SetReservedOffset+U32Size], 0)        // reserved = 0
+	binary.LittleEndian.PutUint32(data[offset+SetReservedOffset:offset+SetReservedOffset+U32Size], 0)                // reserved = 0
 
 	// Initialize all entries as empty
 	dataStart := offset + SetHeaderSize

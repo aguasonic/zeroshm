@@ -77,29 +77,26 @@ fn run_producer() {
     println!("=== ZeroSHM Collections: Rust Producer ===");
 
     // Create shared memory segment
-    let mem = Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES)
-        .unwrap_or_else(|e| {
-            eprintln!("Failed to create memory: {}", e);
-            process::exit(1);
-        });
+    let mem = Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES).unwrap_or_else(|e| {
+        eprintln!("Failed to create memory: {}", e);
+        process::exit(1);
+    });
 
     // Create Map for sessions: session_id -> last_activity
-    let sessions_map: Map<i64, i64> = Map::new(&mem, MAP_NAME, MAP_CAPACITY)
-        .unwrap_or_else(|e| {
-            eprintln!("Failed to create sessions map: {}", e);
-            process::exit(1);
-        });
+    let sessions_map: Map<i64, i64> = Map::new(&mem, MAP_NAME, MAP_CAPACITY).unwrap_or_else(|e| {
+        eprintln!("Failed to create sessions map: {}", e);
+        process::exit(1);
+    });
 
     // Create Set for banned sessions
-    let banned_set: Set<i64> = Set::new(&mem, SET_NAME, SET_CAPACITY)
-        .unwrap_or_else(|e| {
-            eprintln!("Failed to create banned set: {}", e);
-            process::exit(1);
-        });
+    let banned_set: Set<i64> = Set::new(&mem, SET_NAME, SET_CAPACITY).unwrap_or_else(|e| {
+        eprintln!("Failed to create banned set: {}", e);
+        process::exit(1);
+    });
 
     // Create Array for session IDs (used for iteration)
-    let session_ids: Array<i64> = Array::new(&mem, ARRAY_NAME, ARRAY_CAPACITY)
-        .unwrap_or_else(|e| {
+    let session_ids: Array<i64> =
+        Array::new(&mem, ARRAY_NAME, ARRAY_CAPACITY).unwrap_or_else(|e| {
             eprintln!("Failed to create session_ids array: {}", e);
             process::exit(1);
         });
@@ -107,7 +104,10 @@ fn run_producer() {
     println!("Producer: created Map (sessions), Set (banned), and Array (session_ids)");
 
     // Insert sessions into the map
-    println!("Producer: inserting {} sessions into the map...", NUM_SESSIONS);
+    println!(
+        "Producer: inserting {} sessions into the map...",
+        NUM_SESSIONS
+    );
     for (i, &(id, activity)) in sessions().iter().enumerate() {
         if !sessions_map.insert(&id, &activity) {
             eprintln!("Failed to insert session {}", id);
@@ -234,8 +234,14 @@ fn run_consumer() {
 
     // Demonstrate Set operations
     println!("\nConsumer: set operations demo...");
-    println!("Consumer: contains(2) [banned] = {}", banned_set.contains(&2));
-    println!("Consumer: contains(1) [not banned] = {}", banned_set.contains(&1));
+    println!(
+        "Consumer: contains(2) [banned] = {}",
+        banned_set.contains(&2)
+    );
+    println!(
+        "Consumer: contains(1) [not banned] = {}",
+        banned_set.contains(&1)
+    );
 
     // Iterate over sessions using Map::iter() and print allowed ones
     println!("\nConsumer: allowed sessions (not banned) via Map::iter():");
@@ -254,13 +260,20 @@ fn run_consumer() {
     }
 
     // Demonstrate Map::entries() span-based view
-    println!("\nConsumer: Map::entries() view (all {} slots):", sessions_map.capacity());
+    println!(
+        "\nConsumer: Map::entries() view (all {} slots):",
+        sessions_map.capacity()
+    );
     let entries = sessions_map.entries();
     let occupied_count = entries
         .iter()
         .filter(|e| e.state() == 1) // SLOT_OCCUPIED
         .count();
-    println!("Consumer: {} occupied slots out of {} total", occupied_count, entries.len());
+    println!(
+        "Consumer: {} occupied slots out of {} total",
+        occupied_count,
+        entries.len()
+    );
 
     // Also demonstrate using the array for cross-language consistency
     println!("\nConsumer: sessions via Array (cross-language compatibility):");

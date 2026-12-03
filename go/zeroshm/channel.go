@@ -74,11 +74,11 @@ func NewChannel[T Numeric](memory *Memory, name string, capacity int) (*Channel[
 
 	// Initialize header
 	binary.LittleEndian.PutUint32(data[offset+ChannelCapacityOffset:offset+ChannelCapacityOffset+U32Size], uint32(capacity)) // capacity
-	binary.LittleEndian.PutUint32(data[offset+ChannelSendersOffset:offset+ChannelSendersOffset+U32Size], 0)              // senders
-	binary.LittleEndian.PutUint32(data[offset+ChannelReceiversOffset:offset+ChannelReceiversOffset+U32Size], 0)             // receivers
-	binary.LittleEndian.PutUint32(data[offset+ChannelClosedOffset:offset+ChannelClosedOffset+U32Size], 0)            // closed = false
-	binary.LittleEndian.PutUint64(data[offset+ChannelSendSeqOffset:offset+ChannelSendSeqOffset+U64Size], 0)            // send_seq
-	binary.LittleEndian.PutUint64(data[offset+ChannelRecvSeqOffset:offset+ChannelRecvSeqOffset+U64Size], 0)            // recv_seq
+	binary.LittleEndian.PutUint32(data[offset+ChannelSendersOffset:offset+ChannelSendersOffset+U32Size], 0)                  // senders
+	binary.LittleEndian.PutUint32(data[offset+ChannelReceiversOffset:offset+ChannelReceiversOffset+U32Size], 0)              // receivers
+	binary.LittleEndian.PutUint32(data[offset+ChannelClosedOffset:offset+ChannelClosedOffset+U32Size], 0)                    // closed = false
+	binary.LittleEndian.PutUint64(data[offset+ChannelSendSeqOffset:offset+ChannelSendSeqOffset+U64Size], 0)                  // send_seq
+	binary.LittleEndian.PutUint64(data[offset+ChannelRecvSeqOffset:offset+ChannelRecvSeqOffset+U64Size], 0)                  // recv_seq
 
 	ch := &Channel[T]{
 		memory:   memory,
@@ -107,7 +107,7 @@ func NewChannel[T Numeric](memory *Memory, name string, capacity int) (*Channel[
 			return nil, fmt.Errorf("failed to allocate slot: %w", err)
 		}
 		// Initialize slot
-		binary.LittleEndian.PutUint32(data[slotOffset+rendezvousReadyOffset:slotOffset+rendezvousReadyOffset+4], 0)     // ready = false
+		binary.LittleEndian.PutUint32(data[slotOffset+rendezvousReadyOffset:slotOffset+rendezvousReadyOffset+4], 0)       // ready = false
 		binary.LittleEndian.PutUint32(data[slotOffset+rendezvousConsumedOffset:slotOffset+rendezvousConsumedOffset+4], 0) // consumed = false
 		// Zero the data area
 		for i := rendezvousDataOffset; i < slotSize; i++ {

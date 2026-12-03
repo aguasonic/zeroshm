@@ -68,9 +68,9 @@ func NewEvent(memory *Memory, name string, mode EventMode) (*Event, error) {
 
 	// Initialize state
 	data := memory.data
-	binary.LittleEndian.PutUint32(data[offset+EventSignaledOffset:], 0)                     // signaled = 0
-	binary.LittleEndian.PutUint32(data[offset+EventModeOffset:], uint32(mode))        // mode
-	binary.LittleEndian.PutUint32(data[offset+EventWaitingOffset:], 0)                   // waiting = 0
+	binary.LittleEndian.PutUint32(data[offset+EventSignaledOffset:], 0)        // signaled = 0
+	binary.LittleEndian.PutUint32(data[offset+EventModeOffset:], uint32(mode)) // mode
+	binary.LittleEndian.PutUint32(data[offset+EventWaitingOffset:], 0)         // waiting = 0
 
 	// Create companion semaphore (initially 0)
 	sem, err := NewSemaphore(memory, name+"_sem", 0, 0)

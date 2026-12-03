@@ -30,11 +30,10 @@ fn main() {
     };
 
     // Open shared memory segment (read-write, required for mutex and barrier)
-    let mem = Memory::open(SEGMENT_NAME, MAX_ENTRIES)
-        .unwrap_or_else(|e| {
-            eprintln!("Worker {}: failed to open memory: {}", worker_id, e);
-            process::exit(1);
-        });
+    let mem = Memory::open(SEGMENT_NAME, MAX_ENTRIES).unwrap_or_else(|e| {
+        eprintln!("Worker {}: failed to open memory: {}", worker_id, e);
+        process::exit(1);
+    });
 
     // Open mutex
     let mtx = Mutex::open(&mem, "mutex").unwrap_or_else(|e| {

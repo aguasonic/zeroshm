@@ -11,8 +11,8 @@ use crate::platform;
 use crate::table::{Table, TableEntryView, TableHeaderInfo};
 use libc;
 use std::os::unix::io::RawFd;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Manages a shared memory segment with automatic cleanup.
 ///
@@ -241,10 +241,7 @@ impl Memory {
     /// instead.
     pub(crate) fn at(&self, offset: usize) -> *const u8 {
         if offset >= self.data_len {
-            panic!(
-                "offset {} out of bounds (size={})",
-                offset, self.data_len
-            );
+            panic!("offset {} out of bounds (size={})", offset, self.data_len);
         }
         // SAFETY: offset has been bounds-checked against data_len.
         unsafe { self.data.add(offset) }
@@ -263,10 +260,7 @@ impl Memory {
     /// instead.
     pub(crate) fn at_mut(&self, offset: usize) -> *mut u8 {
         if offset >= self.data_len {
-            panic!(
-                "offset {} out of bounds (size={})",
-                offset, self.data_len
-            );
+            panic!("offset {} out of bounds (size={})", offset, self.data_len);
         }
         // SAFETY: offset has been bounds-checked against data_len.
         unsafe { self.data.add(offset) }

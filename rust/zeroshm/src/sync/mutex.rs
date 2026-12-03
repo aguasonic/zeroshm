@@ -22,9 +22,7 @@ pub struct Mutex {
 
 impl std::fmt::Debug for Mutex {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Mutex")
-            .field("name", &self.name)
-            .finish()
+        f.debug_struct("Mutex").field("name", &self.name).finish()
     }
 }
 
@@ -304,7 +302,8 @@ mod tests {
         // Create the underlying semaphore directly and acquire it (count goes to 0)
         // This simulates a process that locked the mutex and then crashed without releasing
         {
-            let sem = Semaphore::new(&memory, "persist_mutex", 1, 1).expect("create should succeed");
+            let sem =
+                Semaphore::new(&memory, "persist_mutex", 1, 1).expect("create should succeed");
             sem.try_acquire().expect("try_acquire should succeed");
             assert_eq!(sem.count(), 0); // locked
             // sem goes out of scope, but the shared memory state persists
@@ -313,7 +312,10 @@ mod tests {
         // Reopen as mutex and verify it's still locked (count=0)
         let memory2 = Memory::open(name, 64).expect("reopen should succeed");
         let mutex = Mutex::open(&memory2, "persist_mutex").expect("open should succeed");
-        assert!(mutex.is_locked(), "mutex should still be locked after reopen");
+        assert!(
+            mutex.is_locked(),
+            "mutex should still be locked after reopen"
+        );
 
         // try_lock should fail because the semaphore count is 0
         assert!(mutex.try_lock().expect("try_lock should succeed").is_none());
@@ -350,4 +352,3 @@ mod tests {
         drop(memory);
     }
 }
-

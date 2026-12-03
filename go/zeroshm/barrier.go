@@ -55,10 +55,10 @@ func NewBarrier(memory *Memory, name string, numParticipants int32) (*Barrier, e
 	data := memory.data
 
 	// Write header
-	binary.LittleEndian.PutUint32(data[offset+BarrierArrivedOffset:], 0)                        // arrived
-	binary.LittleEndian.PutUint32(data[offset+BarrierGenerationOffset:], 0)                      // generation
+	binary.LittleEndian.PutUint32(data[offset+BarrierArrivedOffset:], 0)                               // arrived
+	binary.LittleEndian.PutUint32(data[offset+BarrierGenerationOffset:], 0)                            // generation
 	binary.LittleEndian.PutUint32(data[offset+BarrierNumParticipantsOffset:], uint32(numParticipants)) // num_participants
-	binary.LittleEndian.PutUint32(data[offset+BarrierPaddingOffset:], 0)                     // padding
+	binary.LittleEndian.PutUint32(data[offset+BarrierPaddingOffset:], 0)                               // padding
 
 	return &Barrier{
 		memory:          memory,

@@ -403,9 +403,9 @@ func TestLatestVersionMethod(t *testing.T) {
 	}
 }
 
-// 
+//
 // Latest layout tests (unified binary format with pthread mutex + condvar)
-// 
+//
 
 // TestLatestPthreadSizes verifies pthread structure sizes and alignments.
 func TestLatestPthreadSizes(t *testing.T) {

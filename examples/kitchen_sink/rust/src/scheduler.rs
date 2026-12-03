@@ -88,13 +88,20 @@ fn main() {
     });
 
     // Create Channel for completion notifications
-    let done_channel: Channel<i64> = Channel::new(&mem, "done_channel", CHANNEL_CAP).unwrap_or_else(|e| {
-        eprintln!("Failed to create channel: {}", e);
-        process::exit(1);
-    });
+    let done_channel: Channel<i64> = Channel::new(&mem, "done_channel", CHANNEL_CAP)
+        .unwrap_or_else(|e| {
+            eprintln!("Failed to create channel: {}", e);
+            process::exit(1);
+        });
 
     // Create Semaphore to limit concurrent execution
-    let semaphore = Semaphore::new(&mem, "job_semaphore", SEMAPHORE_CAP as i32, SEMAPHORE_CAP as i32).unwrap_or_else(|e| {
+    let semaphore = Semaphore::new(
+        &mem,
+        "job_semaphore",
+        SEMAPHORE_CAP as i32,
+        SEMAPHORE_CAP as i32,
+    )
+    .unwrap_or_else(|e| {
         eprintln!("Failed to create semaphore: {}", e);
         process::exit(1);
     });
@@ -128,24 +135,20 @@ fn main() {
     let submitter_handle = thread::spawn(move || {
         println!("Submitter: submitting jobs...");
         for job_id in 0..NUM_JOBS {
-            submitter_queue
-                .push(job_id as i64)
-                .unwrap_or_else(|e| {
-                    eprintln!("Submitter: failed to push job {}: {}", job_id, e);
-                    process::exit(1);
-                });
+            submitter_queue.push(job_id as i64).unwrap_or_else(|e| {
+                eprintln!("Submitter: failed to push job {}: {}", job_id, e);
+                process::exit(1);
+            });
             println!("Submitter: submitted job {}", job_id);
             thread::sleep(Duration::from_millis(50)); // Simulate submission delay
         }
 
         // Push sentinel values to signal workers to exit (one per worker)
         for i in 0..NUM_WORKERS {
-            submitter_queue
-                .push(JOB_SENTINEL)
-                .unwrap_or_else(|e| {
-                    eprintln!("Submitter: failed to push sentinel {}: {}", i, e);
-                    process::exit(1);
-                });
+            submitter_queue.push(JOB_SENTINEL).unwrap_or_else(|e| {
+                eprintln!("Submitter: failed to push sentinel {}: {}", i, e);
+                process::exit(1);
+            });
         }
         println!("Submitter: all jobs + sentinels submitted");
     });
@@ -161,7 +164,9 @@ fn main() {
         let semaphore = Arc::clone(&semaphore);
 
         let handle = thread::spawn(move || {
-            worker(worker_id, &barrier, &queue, &results, &mutex, &semaphore, &channel);
+            worker(
+                worker_id, &barrier, &queue, &results, &mutex, &semaphore, &channel,
+            );
         });
         worker_handles.push(handle);
     }
@@ -174,7 +179,10 @@ fn main() {
         match main_channel.recv() {
             Ok(job_id) => {
                 completed += 1;
-                println!("Main: job {} completed (total: {}/{})", job_id, completed, NUM_JOBS);
+                println!(
+                    "Main: job {} completed (total: {}/{})",
+                    job_id, completed, NUM_JOBS
+                );
             }
             Err(_) => {
                 // Channel might be temporarily empty, wait briefly and retry
@@ -286,15 +294,24 @@ fn worker(
 
                 // Notify completion via channel
                 done_channel.send(job_id).unwrap_or_else(|e| {
-                    eprintln!("Worker {}: failed to send completion notification: {}", worker_id, e);
+                    eprintln!(
+                        "Worker {}: failed to send completion notification: {}",
+                        worker_id, e
+                    );
                     process::exit(1);
                 });
 
                 jobs_processed += 1;
-                println!("Worker {}: processed job {} (result={})", worker_id, job_id, result);
+                println!(
+                    "Worker {}: processed job {} (result={})",
+                    worker_id, job_id, result
+                );
             }
         }
     }
 
-    println!("Worker {}: finished (processed {} jobs)", worker_id, jobs_processed);
+    println!(
+        "Worker {}: finished (processed {} jobs)",
+        worker_id, jobs_processed
+    );
 }

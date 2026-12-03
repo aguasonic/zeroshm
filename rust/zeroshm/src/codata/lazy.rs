@@ -15,8 +15,8 @@
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
 use crate::memory::Memory;
-use crate::sync::once::ONCE_HEADER_SIZE;
 use crate::sync::Once;
+use crate::sync::once::ONCE_HEADER_SIZE;
 use std::marker::PhantomData;
 use std::sync::Arc;
 
@@ -89,7 +89,7 @@ impl<T: Pod> Lazy<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "lazy '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -186,8 +186,8 @@ impl<T: Pod> Lazy<T> {
 mod tests {
     use super::*;
     use crate::platform;
-    use std::sync::atomic::{AtomicUsize, Ordering as SyncOrdering};
     use std::sync::Arc as StdArc;
+    use std::sync::atomic::{AtomicUsize, Ordering as SyncOrdering};
     use std::thread;
 
     #[test]
@@ -308,4 +308,3 @@ mod tests {
         drop(memory);
     }
 }
-

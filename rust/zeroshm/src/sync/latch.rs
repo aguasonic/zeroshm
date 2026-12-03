@@ -28,8 +28,8 @@
 use crate::error::{Result, ZeroShmError};
 use crate::layout::{LATCH_INITIAL_COUNT_OFFSET, LATCH_PADDING0_OFFSET, LATCH_PADDING1_OFFSET};
 use crate::memory::Memory;
-use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -89,7 +89,10 @@ impl Latch {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicI32>()).store(initial_count, Ordering::Relaxed);
-            std::ptr::write(base.add(LATCH_INITIAL_COUNT_OFFSET).cast::<i32>(), initial_count);
+            std::ptr::write(
+                base.add(LATCH_INITIAL_COUNT_OFFSET).cast::<i32>(),
+                initial_count,
+            );
             std::ptr::write(base.add(LATCH_PADDING0_OFFSET).cast::<i32>(), 0);
             std::ptr::write(base.add(LATCH_PADDING1_OFFSET).cast::<i32>(), 0);
         }
@@ -114,7 +117,7 @@ impl Latch {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "latch '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -149,7 +152,13 @@ impl Latch {
             ));
         }
 
-        let count = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let count = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         loop {
             let current = count.load(Ordering::Acquire);
@@ -160,7 +169,10 @@ impl Latch {
 
             let new_count = if current < n { 0 } else { current - n };
 
-            if count.compare_exchange_weak(current, new_count, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+            if count
+                .compare_exchange_weak(current, new_count, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
                 return Ok(());
             }
             // CAS failed, retry
@@ -176,7 +188,13 @@ impl Latch {
     ///
     /// Blocks until count reaches 0. If already at 0, returns immediately.
     pub fn wait(&self) -> Result<()> {
-        let count = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let count = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         let mut backoff = Duration::from_micros(1);
         let max_backoff = Duration::from_millis(1);
@@ -195,7 +213,13 @@ impl Latch {
     ///
     /// Returns `true` if count is 0, `false` otherwise.
     pub fn try_wait(&self) -> bool {
-        let count = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let count = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         count.load(Ordering::Acquire) == 0
     }
 
@@ -205,7 +229,13 @@ impl Latch {
     pub fn wait_timeout(&self, timeout: Duration) -> Result<bool> {
         let deadline = std::time::Instant::now() + timeout;
 
-        let count = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let count = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         let mut backoff = Duration::from_micros(1);
         let max_backoff = Duration::from_millis(1);
@@ -226,7 +256,13 @@ impl Latch {
 
     /// Get the current count value.
     pub fn count(&self) -> i32 {
-        let count = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let count = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         count.load(Ordering::Acquire)
     }
 
@@ -256,7 +292,13 @@ impl Latch {
     /// This is NOT thread-safe if other threads/processes are waiting or
     /// counting down. Only use with exclusive access.
     pub fn reset(&self) {
-        let count = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let count = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         count.store(self.initial_count, Ordering::Release);
     }
 }
@@ -266,9 +308,9 @@ mod tests {
     use super::*;
     use crate::Barrier;
     use crate::memory::Memory;
+    use crate::platform;
     use std::sync::Arc;
     use std::thread;
-    use crate::platform;
     use std::time::Duration;
 
     fn setup_memory(suffix: &str) -> (Memory, String) {
@@ -474,4 +516,3 @@ mod tests {
         cleanup_memory(&mem, &name);
     }
 }
-

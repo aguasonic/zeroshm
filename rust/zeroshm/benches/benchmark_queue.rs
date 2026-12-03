@@ -1,6 +1,6 @@
-use std::time::Instant;
-use std::thread;
 use std::sync::Arc;
+use std::thread;
+use std::time::Instant;
 use zeroshm::{Memory, Queue};
 
 const QUEUE_CAPACITY: usize = 100000;

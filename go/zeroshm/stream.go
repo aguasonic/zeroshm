@@ -51,11 +51,11 @@ func NewStream[T Numeric](memory *Memory, name string, capacity int) (*Stream[T]
 	data := memory.data
 
 	// Initialize header
-	binary.LittleEndian.PutUint64(data[offset+StreamSequenceOffset:offset+StreamSequenceOffset+U64Size], 0)     // sequence
-	binary.LittleEndian.PutUint32(data[offset+StreamSubscribersOffset:offset+StreamSubscribersOffset+U32Size], 0)  // subscribers
-	binary.LittleEndian.PutUint32(data[offset+StreamClosedOffset:offset+StreamClosedOffset+U32Size], 0) // closed = false
+	binary.LittleEndian.PutUint64(data[offset+StreamSequenceOffset:offset+StreamSequenceOffset+U64Size], 0)                            // sequence
+	binary.LittleEndian.PutUint32(data[offset+StreamSubscribersOffset:offset+StreamSubscribersOffset+U32Size], 0)                      // subscribers
+	binary.LittleEndian.PutUint32(data[offset+StreamClosedOffset:offset+StreamClosedOffset+U32Size], 0)                                // closed = false
 	binary.LittleEndian.PutUint32(data[offset+StreamBufferCapacityOffset:offset+StreamBufferCapacityOffset+U32Size], uint32(capacity)) // buffer_capacity
-	binary.LittleEndian.PutUint32(data[offset+StreamPaddingOffset:offset+StreamPaddingOffset+U32Size], 0) // padding
+	binary.LittleEndian.PutUint32(data[offset+StreamPaddingOffset:offset+StreamPaddingOffset+U32Size], 0)                              // padding
 	// Zero transform_name (offset 24, size 32)
 	for i := 24; i < 56; i++ {
 		data[offset+i] = 0

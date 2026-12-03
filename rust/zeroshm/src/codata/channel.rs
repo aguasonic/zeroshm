@@ -107,7 +107,7 @@ impl<T: Pod> Channel<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "channel '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -358,9 +358,7 @@ mod tests {
 
         // Empty channel, recv should timeout
         assert_eq!(
-            channel
-                .recv_timeout(Duration::from_millis(50))
-                .unwrap(),
+            channel.recv_timeout(Duration::from_millis(50)).unwrap(),
             None
         );
 

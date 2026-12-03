@@ -34,11 +34,11 @@ const RWLockStateSize = 8
 //	// ... write ...
 //	rwlock.WriterUnlock()
 type RWLock struct {
-	memory       *Memory
-	name         string
-	offset       int
-	readerMutex  *Mutex
-	writerMutex  *Mutex
+	memory      *Memory
+	name        string
+	offset      int
+	readerMutex *Mutex
+	writerMutex *Mutex
 }
 
 // NewRWLock creates a new read-write lock in shared memory.
@@ -61,8 +61,8 @@ func NewRWLock(memory *Memory, name string) (*RWLock, error) {
 
 	// Initialize state (zeroed by default from allocation, but set explicitly)
 	data := memory.data
-	*(*int32)(unsafe.Pointer(&data[stateOffset+RwlockReadersOffset])) = 0        // readers = 0
-	*(*int32)(unsafe.Pointer(&data[stateOffset+RwlockWriterActiveOffset])) = 0      // writer_active = 0
+	*(*int32)(unsafe.Pointer(&data[stateOffset+RwlockReadersOffset])) = 0      // readers = 0
+	*(*int32)(unsafe.Pointer(&data[stateOffset+RwlockWriterActiveOffset])) = 0 // writer_active = 0
 
 	// Create companion mutexes
 	readerMutex, err := NewMutex(memory, name+"_rmtx")

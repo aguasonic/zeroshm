@@ -54,18 +54,16 @@ fn main() {
     println!("=== ZeroSHM Codata Async: Rust Client ===");
 
     // Create shared memory segment (Memory::create handles existing segments)
-    let mem = Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES)
-        .unwrap_or_else(|e| {
-            eprintln!("Failed to create memory: {}", e);
-            process::exit(1);
-        });
+    let mem = Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES).unwrap_or_else(|e| {
+        eprintln!("Failed to create memory: {}", e);
+        process::exit(1);
+    });
 
     // Create queue for computation requests
-    let queue: Queue<i64> = Queue::new(&mem, QUEUE_NAME, QUEUE_CAPACITY)
-        .unwrap_or_else(|e| {
-            eprintln!("Failed to create queue: {}", e);
-            process::exit(1);
-        });
+    let queue: Queue<i64> = Queue::new(&mem, QUEUE_NAME, QUEUE_CAPACITY).unwrap_or_else(|e| {
+        eprintln!("Failed to create queue: {}", e);
+        process::exit(1);
+    });
 
     // Create 3 futures for the 3 computations
     let futures: Vec<Future<i64>> = (0..NUM_FUTURES)
@@ -79,11 +77,10 @@ fn main() {
         .collect();
 
     // Create lazy value for Fibonacci computation
-    let lazy: Lazy<i64> = Lazy::new(&mem, LAZY_NAME)
-        .unwrap_or_else(|e| {
-            eprintln!("Failed to create lazy: {}", e);
-            process::exit(1);
-        });
+    let lazy: Lazy<i64> = Lazy::new(&mem, LAZY_NAME).unwrap_or_else(|e| {
+        eprintln!("Failed to create lazy: {}", e);
+        process::exit(1);
+    });
 
     println!("Client: created shared memory with queue, 3 futures, and lazy value");
 
@@ -108,12 +105,10 @@ fn main() {
     let requests = [10i64, 100, 1000];
     println!("Client: submitting computation requests...");
     for (i, &n) in requests.iter().enumerate() {
-        queue
-            .push(n)
-            .unwrap_or_else(|e| {
-                eprintln!("Client: failed to push request {}: {}", i, e);
-                process::exit(1);
-            });
+        queue.push(n).unwrap_or_else(|e| {
+            eprintln!("Client: failed to push request {}: {}", i, e);
+            process::exit(1);
+        });
         println!("Client: submitted request {}: sum(1..{})", i, n);
     }
 
@@ -121,12 +116,10 @@ fn main() {
     // The service will set each future when it completes a computation
     println!("Client: waiting for computation results...");
     for (i, f) in futures.iter().enumerate() {
-        let result = f
-            .get()
-            .unwrap_or_else(|e| {
-                eprintln!("Client: failed to get result for request {}: {}", i, e);
-                process::exit(1);
-            });
+        let result = f.get().unwrap_or_else(|e| {
+            eprintln!("Client: failed to get result for request {}: {}", i, e);
+            process::exit(1);
+        });
         let expected = sum1to_n(requests[i]);
         let status = if result == expected { "OK" } else { "MISMATCH" };
         println!(
@@ -140,14 +133,16 @@ fn main() {
     lazy_thread.join().unwrap();
 
     // Read the lazy value directly (should be cached now)
-    let result = lazy_arc
-        .get()
-        .unwrap_or_else(|e| {
-            eprintln!("Client: failed to get lazy value: {}", e);
-            process::exit(1);
-        });
+    let result = lazy_arc.get().unwrap_or_else(|e| {
+        eprintln!("Client: failed to get lazy value: {}", e);
+        process::exit(1);
+    });
     let expected_fib = fibonacci(30);
-    let status = if result == expected_fib { "OK" } else { "MISMATCH" };
+    let status = if result == expected_fib {
+        "OK"
+    } else {
+        "MISMATCH"
+    };
     println!(
         "Client: lazy Fibonacci(30) = {} (expected {}) [{}]",
         result, expected_fib, status

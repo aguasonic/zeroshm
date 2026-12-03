@@ -183,7 +183,9 @@ fn parse_size(s: &str) -> Result<usize, String> {
         (s.as_str(), 1)
     };
 
-    let n: usize = num_str.parse().map_err(|_| format!("invalid size: {}", s))?;
+    let n: usize = num_str
+        .parse()
+        .map_err(|_| format!("invalid size: {}", s))?;
     Ok(n * multiplier)
 }
 
@@ -199,7 +201,9 @@ fn cmd_list() -> Result<(), String> {
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
-        Ok(println!("Shared memory listing not supported on this platform."))
+        Ok(println!(
+            "Shared memory listing not supported on this platform."
+        ))
     }
 }
 
@@ -208,11 +212,16 @@ fn cmd_list() -> Result<(), String> {
 fn cmd_list_linux() -> Result<(), String> {
     use std::fs;
 
-    let entries = fs::read_dir("/dev/shm")
-        .map_err(|e| format!("failed to read /dev/shm: {}", e))?;
+    let entries =
+        fs::read_dir("/dev/shm").map_err(|e| format!("failed to read /dev/shm: {}", e))?;
 
     println!("{:<50} {:>10} {:>8}", "NAME", "SIZE", "ZEROSHM");
-    println!("{:<50} {:>10} {:>8}", "-".repeat(50), "-".repeat(10), "-".repeat(8));
+    println!(
+        "{:<50} {:>10} {:>8}",
+        "-".repeat(50),
+        "-".repeat(10),
+        "-".repeat(8)
+    );
 
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
@@ -221,13 +230,20 @@ fn cmd_list_linux() -> Result<(), String> {
         }
 
         let full_name = format!("/{}", name);
-        let metadata = entry.metadata().map_err(|e| format!("failed to stat {}: {}", name, e))?;
+        let metadata = entry
+            .metadata()
+            .map_err(|e| format!("failed to stat {}: {}", name, e))?;
         let size = metadata.len();
 
         let is_zeroshm = check_zeroshm(&full_name);
         let zeroshm_str = if is_zeroshm { "yes" } else { "" };
 
-        println!("{:<50} {:>10} {:>8}", name, format_size(size as usize), zeroshm_str);
+        println!(
+            "{:<50} {:>10} {:>8}",
+            name,
+            format_size(size as usize),
+            zeroshm_str
+        );
     }
 
     Ok(())
@@ -270,14 +286,18 @@ fn check_zeroshm(name: &str) -> bool {
 fn cmd_info(shm: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
-    let header = mem.table_header_info()
+    let header = mem
+        .table_header_info()
         .map_err(|e| format!("failed to read header: {}", e))?;
 
     println!("Shared Memory: {}", name);
-    println!("Size:          {} ({} bytes)", format_size(mem.size()), mem.size());
+    println!(
+        "Size:          {} ({} bytes)",
+        format_size(mem.size()),
+        mem.size()
+    );
     println!();
     println!("Table Header:");
     print!("  Magic:       0x{:08X}", header.magic);
@@ -291,7 +311,10 @@ fn cmd_info(shm: &str) -> Result<(), String> {
     println!("  Entries:     {}", header.entry_count);
     println!("  Max Entries: {}", header.max_entries);
     println!("  Memory Size: {}", header.memory_size);
-    println!("  Next Offset: {} (0x{:X})", header.next_offset, header.next_offset);
+    println!(
+        "  Next Offset: {} (0x{:X})",
+        header.next_offset, header.next_offset
+    );
 
     Ok(())
 }
@@ -300,10 +323,10 @@ fn cmd_info(shm: &str) -> Result<(), String> {
 fn cmd_entries(shm: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 256)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 256).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
-    let entries = mem.table_entry_views()
+    let entries = mem
+        .table_entry_views()
         .map_err(|e| format!("failed to read entries: {}", e))?;
 
     if entries.is_empty() {
@@ -311,12 +334,24 @@ fn cmd_entries(shm: &str) -> Result<(), String> {
         return Ok(());
     }
 
-    println!("{:<40} {:>10} {:>10} {:>20}", "NAME", "OFFSET", "SIZE", "TYPE (guess)");
-    println!("{:<40} {:>10} {:>10} {:>20}", "-".repeat(40), "-".repeat(10), "-".repeat(10), "-".repeat(20));
+    println!(
+        "{:<40} {:>10} {:>10} {:>20}",
+        "NAME", "OFFSET", "SIZE", "TYPE (guess)"
+    );
+    println!(
+        "{:<40} {:>10} {:>10} {:>20}",
+        "-".repeat(40),
+        "-".repeat(10),
+        "-".repeat(10),
+        "-".repeat(20)
+    );
 
     for entry in entries {
         let type_guess = guess_type(entry.size as usize);
-        println!("{:<40} {:>10} {:>10} {:>20}", entry.name, entry.offset, entry.size, type_guess);
+        println!(
+            "{:<40} {:>10} {:>10} {:>20}",
+            entry.name, entry.offset, entry.size, type_guess
+        );
     }
 
     Ok(())
@@ -342,8 +377,8 @@ fn cmd_create(shm: &str, size_str: &str) -> Result<(), String> {
     // Unlink any existing segment first
     let _ = Memory::unlink_by_name(&name);
 
-    let mem = Memory::create(&name, size, 64)
-        .map_err(|e| format!("failed to create {}: {}", name, e))?;
+    let mem =
+        Memory::create(&name, size, 64).map_err(|e| format!("failed to create {}: {}", name, e))?;
 
     println!("Created shared memory: {} ({})", name, format_size(size));
 
@@ -357,8 +392,7 @@ fn cmd_create(shm: &str, size_str: &str) -> Result<(), String> {
 fn cmd_delete(shm: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    Memory::unlink_by_name(&name)
-        .map_err(|e| format!("failed to delete {}: {}", name, e))?;
+    Memory::unlink_by_name(&name).map_err(|e| format!("failed to delete {}: {}", name, e))?;
 
     println!("Deleted shared memory: {}", name);
 
@@ -369,8 +403,7 @@ fn cmd_delete(shm: &str) -> Result<(), String> {
 fn cmd_array(shm: &str, array_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let array = Array::<i32>::open(&mem, array_name)
         .map_err(|e| format!("failed to open array '{}': {}", array_name, e))?;
@@ -387,8 +420,7 @@ fn cmd_array(shm: &str, array_name: &str) -> Result<(), String> {
 fn cmd_queue(shm: &str, queue_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let queue = Queue::<i32>::open(&mem, queue_name)
         .map_err(|e| format!("failed to open queue '{}': {}", queue_name, e))?;
@@ -408,8 +440,7 @@ fn cmd_queue(shm: &str, queue_name: &str) -> Result<(), String> {
 fn cmd_stack(shm: &str, stack_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let stack = Stack::<i32>::open(&mem, stack_name)
         .map_err(|e| format!("failed to open stack '{}': {}", stack_name, e))?;
@@ -429,8 +460,7 @@ fn cmd_stack(shm: &str, stack_name: &str) -> Result<(), String> {
 fn cmd_semaphore(shm: &str, sem_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let sem = Semaphore::open(&mem, sem_name)
         .map_err(|e| format!("failed to open semaphore '{}': {}", sem_name, e))?;
@@ -454,8 +484,7 @@ fn cmd_semaphore(shm: &str, sem_name: &str) -> Result<(), String> {
 fn cmd_mutex(shm: &str, mtx_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let mtx = Semaphore::open(&mem, mtx_name)
         .map_err(|e| format!("failed to open mutex '{}': {}", mtx_name, e))?;
@@ -466,7 +495,10 @@ fn cmd_mutex(shm: &str, mtx_name: &str) -> Result<(), String> {
     println!("  Waiting: {}", mtx.waiting());
 
     if mtx.max_count() != 1 {
-        println!("  Warning: max_count={} (expected 1 for mutex)", mtx.max_count());
+        println!(
+            "  Warning: max_count={} (expected 1 for mutex)",
+            mtx.max_count()
+        );
     }
 
     Ok(())
@@ -476,15 +508,18 @@ fn cmd_mutex(shm: &str, mtx_name: &str) -> Result<(), String> {
 fn cmd_barrier(shm: &str, barrier_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let barrier = Barrier::open(&mem, barrier_name)
         .map_err(|e| format!("failed to open barrier '{}': {}", barrier_name, e))?;
 
     println!("Barrier: {}", barrier_name);
     println!("  Offset:       {}", barrier.offset());
-    println!("  Arrived:      {} / {}", barrier.arrived(), barrier.num_participants());
+    println!(
+        "  Arrived:      {} / {}",
+        barrier.arrived(),
+        barrier.num_participants()
+    );
     println!("  Generation:   {}", barrier.generation());
     println!("  Participants: {}", barrier.num_participants());
 
@@ -495,15 +530,18 @@ fn cmd_barrier(shm: &str, barrier_name: &str) -> Result<(), String> {
 fn cmd_latch(shm: &str, latch_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let latch = Latch::open(&mem, latch_name)
         .map_err(|e| format!("failed to open latch '{}': {}", latch_name, e))?;
 
     println!("Latch: {}", latch_name);
     println!("  Offset:        {}", latch.offset());
-    println!("  Count:         {} / {}", latch.count(), latch.initial_count());
+    println!(
+        "  Count:         {} / {}",
+        latch.count(),
+        latch.initial_count()
+    );
     println!("  Initial Count: {}", latch.initial_count());
     println!("  Released:      {}", latch.count() == 0);
 
@@ -514,8 +552,7 @@ fn cmd_latch(shm: &str, latch_name: &str) -> Result<(), String> {
 fn cmd_once(shm: &str, once_name: &str) -> Result<(), String> {
     let name = normalize_name(shm);
 
-    let mem = Memory::open(&name, 64)
-        .map_err(|e| format!("failed to open {}: {}", name, e))?;
+    let mem = Memory::open(&name, 64).map_err(|e| format!("failed to open {}: {}", name, e))?;
 
     let once = Once::open(&mem, once_name)
         .map_err(|e| format!("failed to open once flag '{}': {}", once_name, e))?;
@@ -566,4 +603,3 @@ mod tests {
         assert_eq!(guess_type(2), "unknown");
     }
 }
-

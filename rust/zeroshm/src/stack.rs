@@ -25,11 +25,11 @@
 
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{align8, STACK_CAPACITY_OFFSET, STACK_ELEM_SIZE_OFFSET, STACK_RESERVED_OFFSET};
+use crate::layout::{STACK_CAPACITY_OFFSET, STACK_ELEM_SIZE_OFFSET, STACK_RESERVED_OFFSET, align8};
 use crate::memory::Memory;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 
 /// Size of the stack header in bytes.
 const STACK_HEADER_SIZE: usize = 16;
@@ -160,19 +160,15 @@ impl<T: Pod> Stack<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "stack '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
         let offset = offset as usize;
 
         // Read header fields
-        let capacity = unsafe {
-            memory.at(offset + 4).cast::<u32>().read_unaligned()
-        };
-        let stored_elem_size = unsafe {
-            memory.at(offset + 8).cast::<u32>().read_unaligned()
-        };
+        let capacity = unsafe { memory.at(offset + 4).cast::<u32>().read_unaligned() };
+        let stored_elem_size = unsafe { memory.at(offset + 8).cast::<u32>().read_unaligned() };
 
         // Validate element size
         if stored_elem_size != T::SIZE as u32 {
@@ -243,7 +239,12 @@ impl<T: Pod> Stack<T> {
                     for _ in 0..MAX_SPINS {
                         if unsafe {
                             (*state_ptr)
-                                .compare_exchange(SLOT_EMPTY, SLOT_WRITING, Ordering::AcqRel, Ordering::Acquire)
+                                .compare_exchange(
+                                    SLOT_EMPTY,
+                                    SLOT_WRITING,
+                                    Ordering::AcqRel,
+                                    Ordering::Acquire,
+                                )
                                 .is_ok()
                         } {
                             claimed = true;
@@ -255,7 +256,12 @@ impl<T: Pod> Stack<T> {
                         // Best-effort undo of the top reservation
                         unsafe {
                             (*top_ptr)
-                                .compare_exchange(new_top, current_top, Ordering::Release, Ordering::Relaxed)
+                                .compare_exchange(
+                                    new_top,
+                                    current_top,
+                                    Ordering::Release,
+                                    Ordering::Relaxed,
+                                )
                                 .ok();
                         }
                         return Ok(false);
@@ -316,7 +322,12 @@ impl<T: Pod> Stack<T> {
                     for _ in 0..MAX_SPINS {
                         if unsafe {
                             (*state_ptr)
-                                .compare_exchange(SLOT_READY, SLOT_READING, Ordering::AcqRel, Ordering::Acquire)
+                                .compare_exchange(
+                                    SLOT_READY,
+                                    SLOT_READING,
+                                    Ordering::AcqRel,
+                                    Ordering::Acquire,
+                                )
                                 .is_ok()
                         } {
                             claimed = true;
@@ -328,14 +339,20 @@ impl<T: Pod> Stack<T> {
                         // Best-effort undo: put the item back under top so it is not dropped
                         unsafe {
                             (*top_ptr)
-                                .compare_exchange(new_top, current_top, Ordering::Release, Ordering::Relaxed)
+                                .compare_exchange(
+                                    new_top,
+                                    current_top,
+                                    Ordering::Release,
+                                    Ordering::Relaxed,
+                                )
                                 .ok();
                         }
                         return Ok(None);
                     }
 
                     // Step 3: Read data (we have exclusive ownership)
-                    let data_offset = self.offset + STACK_HEADER_SIZE + current_top as usize * T::SIZE;
+                    let data_offset =
+                        self.offset + STACK_HEADER_SIZE + current_top as usize * T::SIZE;
                     let value = unsafe { *self.memory.at(data_offset).cast::<T>() };
 
                     // Step 4: Release: READING -> EMPTY
@@ -384,11 +401,7 @@ impl<T: Pod> Stack<T> {
     /// Note: In a concurrent context, this is only an approximation.
     pub fn len(&self) -> usize {
         let top = unsafe { (*self.top_ptr()).load(Ordering::Acquire) };
-        if top < 0 {
-            0
-        } else {
-            (top + 1) as usize
-        }
+        if top < 0 { 0 } else { (top + 1) as usize }
     }
 
     /// Returns true if the stack appears empty.
@@ -511,10 +524,10 @@ mod tests {
         assert!(stack.is_empty());
 
         // Pop should now return None (empty)
-        assert!(stack
-            .try_pop()
-            .expect("pop should not error")
-            .is_none(), "pop from empty stack should return None");
+        assert!(
+            stack.try_pop().expect("pop should not error").is_none(),
+            "pop from empty stack should return None"
+        );
 
         // Clean up
         memory.unlink().expect("unlink should succeed");
@@ -530,9 +543,8 @@ mod tests {
         let memory = Memory::create(name, size, 64).expect("create should succeed");
 
         // Create stack with capacity 256
-        let stack: Arc<Stack<u32>> = Arc::new(
-            Stack::new(&memory, "mt_stack", 256).expect("create stack should succeed"),
-        );
+        let stack: Arc<Stack<u32>> =
+            Arc::new(Stack::new(&memory, "mt_stack", 256).expect("create stack should succeed"));
 
         let num_producers = 4;
         let items_per_producer = 10_000;
@@ -570,10 +582,8 @@ mod tests {
                         }
                         None => {
                             // Check if all items have been received
-                            let total: usize = received
-                                .iter()
-                                .map(|c| c.load(SyncOrdering::SeqCst))
-                                .sum();
+                            let total: usize =
+                                received.iter().map(|c| c.load(SyncOrdering::SeqCst)).sum();
                             if total >= total_items {
                                 break;
                             }
@@ -846,10 +856,8 @@ mod tests {
                             received[value as usize].fetch_add(1, SyncOrdering::SeqCst);
                         }
                         None => {
-                            let total: usize = received
-                                .iter()
-                                .map(|c| c.load(SyncOrdering::SeqCst))
-                                .sum();
+                            let total: usize =
+                                received.iter().map(|c| c.load(SyncOrdering::SeqCst)).sum();
                             if total >= total_items {
                                 break;
                             }
@@ -872,10 +880,7 @@ mod tests {
         }
 
         // Verify no data loss
-        let total_received: usize = received
-            .iter()
-            .map(|c| c.load(SyncOrdering::SeqCst))
-            .sum();
+        let total_received: usize = received.iter().map(|c| c.load(SyncOrdering::SeqCst)).sum();
         assert_eq!(
             total_received, total_items,
             "expected {} items, got {}",
@@ -887,4 +892,3 @@ mod tests {
         drop(memory);
     }
 }
-

@@ -21,8 +21,8 @@ const MAX_ENTRIES: usize = 64;
 
 fn main() {
     // Create shared memory segment
-    let mem = Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES)
-        .expect("failed to create memory");
+    let mem =
+        Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES).expect("failed to create memory");
 
     // Create mutex
     let mtx = Mutex::new(&mem, "mutex").expect("failed to create mutex");
@@ -59,7 +59,8 @@ fn main() {
                 .arg(i.to_string())
                 .status()
                 .unwrap_or_else(|e| {
-                    tx.send((i, Err(format!("failed to spawn worker {}: {}", i, e)))).unwrap();
+                    tx.send((i, Err(format!("failed to spawn worker {}: {}", i, e))))
+                        .unwrap();
                     std::process::exit(1);
                 });
 
@@ -67,7 +68,8 @@ fn main() {
                 tx.send((i, Ok(()))).unwrap();
             } else {
                 let code = status.code().unwrap_or(-1);
-                tx.send((i, Err(format!("worker {} exited with code {}", i, code)))).unwrap();
+                tx.send((i, Err(format!("worker {} exited with code {}", i, code))))
+                    .unwrap();
             }
         });
 
@@ -125,8 +127,7 @@ fn main() {
 /// executable, then looks for it in the target directory.
 fn find_worker_path() -> Result<PathBuf, String> {
     // Get the directory of the current executable
-    let exe = env::current_exe()
-        .map_err(|e| format!("failed to get executable path: {}", e))?;
+    let exe = env::current_exe().map_err(|e| format!("failed to get executable path: {}", e))?;
     let exe_dir = exe.parent().ok_or("failed to get executable directory")?;
 
     // Check same directory first

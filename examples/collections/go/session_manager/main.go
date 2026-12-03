@@ -14,8 +14,9 @@
 //   - Prints only allowed (non-banned) sessions
 //
 // Usage:
-//   go run main.go producer  (creates and populates the segment)
-//   go run main.go consumer  (reads and filters sessions)
+//
+//	go run main.go producer  (creates and populates the segment)
+//	go run main.go consumer  (reads and filters sessions)
 package main
 
 import (
@@ -27,23 +28,23 @@ import (
 )
 
 const (
-	segmentName    = "/zeroshm_collections"
-	memorySize     = 1024 * 1024 // 1MB
-	maxEntries     = 128
-	perm           = os.FileMode(0666)
-	mapName        = "sessions"
-	mapCapacity    = 64
-	setName        = "banned"
-	setCapacity    = 32
-	arrayName      = "session_ids"
-	arrayCapacity  = 16
-	numSessions    = 10
+	segmentName   = "/zeroshm_collections"
+	memorySize    = 1024 * 1024 // 1MB
+	maxEntries    = 128
+	perm          = os.FileMode(0666)
+	mapName       = "sessions"
+	mapCapacity   = 64
+	setName       = "banned"
+	setCapacity   = 32
+	arrayName     = "session_ids"
+	arrayCapacity = 16
+	numSessions   = 10
 )
 
 // Session data: (session_id, last_activity)
 // Sessions 1-10 are created, with activity timestamps based on creation time.
 var sessions = []struct {
-	id   int64
+	id       int64
 	activity int64
 }{
 	{1, 1000},

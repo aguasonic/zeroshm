@@ -18,9 +18,9 @@ func init() {
 	// Find the cpp/include directory relative to current working directory
 	// Try common locations
 	candidates := []string{
-		"../cpp/include",     // from go/
-		"cpp/include",        // from project root
-		"../../cpp/include",  // from go/cmd/interop
+		"../cpp/include",    // from go/
+		"cpp/include",       // from project root
+		"../../cpp/include", // from go/cmd/interop
 	}
 
 	for _, path := range candidates {

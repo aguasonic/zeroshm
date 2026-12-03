@@ -98,7 +98,7 @@ impl<T: Pod> Future<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "future '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -120,9 +120,7 @@ impl<T: Pod> Future<T> {
 
     /// Returns a pointer to the value field.
     fn value_ptr(&self) -> *const T {
-        self.memory
-            .at(self.offset + FUTURE_HEADER_SIZE)
-            .cast::<T>()
+        self.memory.at(self.offset + FUTURE_HEADER_SIZE).cast::<T>()
     }
 
     /// Set the future's value (can only succeed once).
@@ -180,7 +178,9 @@ impl<T: Pod> Future<T> {
     /// Returns `Some(value)` if the future is ready, `None` otherwise.
     pub fn try_get(&self) -> Result<Option<T>> {
         if self.once.is_called() {
-            unsafe { return Ok(Some(std::ptr::read(self.value_ptr()))); }
+            unsafe {
+                return Ok(Some(std::ptr::read(self.value_ptr())));
+            }
         }
         Ok(None)
     }
@@ -260,16 +260,14 @@ mod tests {
         let future = Future::<i32>::new(&memory, "future_timeout").unwrap();
 
         // Should timeout
-        assert_eq!(
-            future
-                .get_timeout(Duration::from_millis(50))
-                .unwrap(),
-            None
-        );
+        assert_eq!(future.get_timeout(Duration::from_millis(50)).unwrap(), None);
 
         // Now set and get
         assert!(future.set_value(99));
-        assert_eq!(future.get_timeout(Duration::from_millis(100)).unwrap(), Some(99));
+        assert_eq!(
+            future.get_timeout(Duration::from_millis(100)).unwrap(),
+            Some(99)
+        );
 
         memory.unlink().unwrap();
         drop(memory);
@@ -291,9 +289,7 @@ mod tests {
 
         // Consumer thread (should block until producer sets value)
         let consumer_future = Arc::clone(&future);
-        let consumer = thread::spawn(move || {
-            consumer_future.get().unwrap()
-        });
+        let consumer = thread::spawn(move || consumer_future.get().unwrap());
 
         producer.join().unwrap();
         let result = consumer.join().unwrap();

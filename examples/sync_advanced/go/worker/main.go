@@ -4,11 +4,11 @@
 //
 // The worker opens the shared memory segment created by the manager
 // and performs 3 tasks:
-//   1. Ensures initialization happens exactly once using the once flag
-//   2. Waits for the "work available" signal before starting
-//   3. For each task: checks the shutdown event, acquires the semaphore,
-//      increments its task counter, releases the semaphore
-//   4. Counts down the latch to signal completion to the manager
+//  1. Ensures initialization happens exactly once using the once flag
+//  2. Waits for the "work available" signal before starting
+//  3. For each task: checks the shutdown event, acquires the semaphore,
+//     increments its task counter, releases the semaphore
+//  4. Counts down the latch to signal completion to the manager
 //
 // The worker ID is passed as the first command-line argument.
 package main

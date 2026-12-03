@@ -45,7 +45,11 @@ fn wait_until_ready(name: &str, max_retries: usize) -> Result<Memory, Box<dyn st
             Err(_) => thread::sleep(Duration::from_millis(200)),
         }
     }
-    Err(format!("shared memory '{}' not available after {} retries", name, max_retries).into())
+    Err(format!(
+        "shared memory '{}' not available after {} retries",
+        name, max_retries
+    )
+    .into())
 }
 
 fn main() {
@@ -81,7 +85,11 @@ fn main() {
                 // Filter for ERROR entries only
                 if level == LOG_ERROR {
                     error_count += 1;
-                    println!("Subscriber A: ERROR entry {}: [{}]", error_count, log_level_name(level));
+                    println!(
+                        "Subscriber A: ERROR entry {}: [{}]",
+                        error_count,
+                        log_level_name(level)
+                    );
                 }
             }
             Ok(None) => {
@@ -111,7 +119,11 @@ fn main() {
                 total_received += 1;
                 if level == LOG_ERROR {
                     error_count += 1;
-                    println!("Subscriber A: ERROR entry {}: [{}]", error_count, log_level_name(level));
+                    println!(
+                        "Subscriber A: ERROR entry {}: [{}]",
+                        error_count,
+                        log_level_name(level)
+                    );
                 }
             }
             _ => break,

@@ -67,8 +67,8 @@ func NewRing[T Numeric](memory *Memory, name string, capacity int) (*Ring[T], er
 
 	// Initialize header
 	data := memory.data
-	binary.LittleEndian.PutUint64(data[offset+RingWritePosOffset:offset+RingWritePosOffset+U64Size], 0)                    // write_pos = 0
-	binary.LittleEndian.PutUint64(data[offset+RingReadPosOffset:offset+RingReadPosOffset+U64Size], 0)                 // read_pos = 0
+	binary.LittleEndian.PutUint64(data[offset+RingWritePosOffset:offset+RingWritePosOffset+U64Size], 0)                // write_pos = 0
+	binary.LittleEndian.PutUint64(data[offset+RingReadPosOffset:offset+RingReadPosOffset+U64Size], 0)                  // read_pos = 0
 	binary.LittleEndian.PutUint32(data[offset+RingCapacityOffset:offset+RingCapacityOffset+U32Size], uint32(capBytes)) // capacity (bytes)
 	binary.LittleEndian.PutUint32(data[offset+RingElemSizeOffset:offset+RingElemSizeOffset+U32Size], uint32(elemSize)) // elem_size
 

@@ -29,13 +29,13 @@ import (
 )
 
 const (
-	segmentName   = "/zeroshm_sync_advanced"
-	numWorkers    = 5
-	numTasks      = 3
-	memorySize    = 64 * 1024 // 64KB
-	maxEntries    = 64
-	semaphoreCap  = 3
-	perm          = os.FileMode(0666) // Allow other processes to read/write
+	segmentName  = "/zeroshm_sync_advanced"
+	numWorkers   = 5
+	numTasks     = 3
+	memorySize   = 64 * 1024 // 64KB
+	maxEntries   = 64
+	semaphoreCap = 3
+	perm         = os.FileMode(0666) // Allow other processes to read/write
 )
 
 func main() {

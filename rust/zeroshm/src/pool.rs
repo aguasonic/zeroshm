@@ -22,13 +22,15 @@
 
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{align8, POOL_ALLOCATED_OFFSET, POOL_PADDING_OFFSET, POOL_CAPACITY_OFFSET, POOL_ELEM_SIZE_OFFSET};
+use crate::layout::{
+    POOL_ALLOCATED_OFFSET, POOL_CAPACITY_OFFSET, POOL_ELEM_SIZE_OFFSET, POOL_PADDING_OFFSET, align8,
+};
 use crate::memory::Memory;
 #[cfg(test)]
 use crate::platform;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 /// Size of the pool header in bytes.
 const POOL_HEADER_SIZE: usize = 24;
@@ -121,7 +123,11 @@ impl<T: Pod> Pool<T> {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicU64>()).store(pack_tagged(0, 0), Ordering::Relaxed); // free_head
-            base.add(POOL_ALLOCATED_OFFSET).cast::<AtomicU32>().as_ref().unwrap().store(0, Ordering::Relaxed); // allocated
+            base.add(POOL_ALLOCATED_OFFSET)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+                .store(0, Ordering::Relaxed); // allocated
             std::ptr::write(base.add(POOL_PADDING_OFFSET).cast::<u32>(), 0); // padding
             std::ptr::write(base.add(POOL_CAPACITY_OFFSET).cast::<u32>(), capacity); // capacity
             std::ptr::write(base.add(POOL_ELEM_SIZE_OFFSET).cast::<u32>(), elem_size); // elem_size
@@ -163,7 +169,7 @@ impl<T: Pod> Pool<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "pool '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -204,8 +210,7 @@ impl<T: Pod> Pool<T> {
 
     /// Returns a pointer to the next field of node i.
     fn node_next_ptr(&self, i: usize) -> *mut AtomicU32 {
-        let ptr =
-            self.offset + POOL_HEADER_SIZE + i * self.node_size + align8(T::SIZE);
+        let ptr = self.offset + POOL_HEADER_SIZE + i * self.node_size + align8(T::SIZE);
         self.memory.at_mut(ptr).cast::<AtomicU32>()
     }
 
@@ -225,7 +230,8 @@ impl<T: Pod> Pool<T> {
                 return None; // Pool is full
             }
 
-            let next = unsafe { (*self.node_next_ptr(free_index as usize)).load(Ordering::Relaxed) };
+            let next =
+                unsafe { (*self.node_next_ptr(free_index as usize)).load(Ordering::Relaxed) };
 
             // Pack new head with bumped generation to prevent ABA
             let new_head = pack_tagged(next, generation + 1);
@@ -251,8 +257,7 @@ impl<T: Pod> Pool<T> {
     /// Get number of allocated objects.
     pub fn allocated(&self) -> usize {
         unsafe {
-            (*self.memory.at(self.offset + 8).cast::<AtomicU32>())
-                .load(Ordering::Relaxed) as usize
+            (*self.memory.at(self.offset + 8).cast::<AtomicU32>()).load(Ordering::Relaxed) as usize
         }
     }
 
@@ -303,8 +308,7 @@ impl<'p, T: Pod> Drop for PoolSlot<'p, T> {
 
         loop {
             let old_head = unsafe {
-                (*self.pool.memory.at(self.pool.offset).cast::<AtomicU64>())
-                    .load(Ordering::Acquire)
+                (*self.pool.memory.at(self.pool.offset).cast::<AtomicU64>()).load(Ordering::Acquire)
             };
             let old_index = unpack_index(old_head);
             let generation = unpack_generation(old_head);
@@ -328,8 +332,12 @@ impl<'p, T: Pod> Drop for PoolSlot<'p, T> {
 
         // Decrement allocated count
         unsafe {
-            (*self.pool.memory.at(self.pool.offset + 8).cast::<AtomicU32>())
-                .fetch_sub(1, Ordering::Relaxed);
+            (*self
+                .pool
+                .memory
+                .at(self.pool.offset + 8)
+                .cast::<AtomicU32>())
+            .fetch_sub(1, Ordering::Relaxed);
         }
     }
 }
@@ -501,4 +509,3 @@ mod tests {
         drop(memory);
     }
 }
-

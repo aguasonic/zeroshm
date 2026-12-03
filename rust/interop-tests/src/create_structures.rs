@@ -5,7 +5,7 @@
 //! once flag in a shared memory segment, leaving the segment available for
 //! inspection by the CLI.
 
-use zeroshm::{Memory, Array, Queue, Stack, Mutex, Semaphore, Barrier, Latch, Once};
+use zeroshm::{Array, Barrier, Latch, Memory, Mutex, Once, Queue, Semaphore, Stack};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let name = "/test_cli_structures";
@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Create an array of 10 f32 values
     let array = Array::<f32>::new(&mem, "temperatures", 10)?;
-    
+
     // Write some values to the array
     for i in 0..10 {
         array.set(i, i as f32 * 1.5);
@@ -28,7 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Create a queue of u32 with capacity 16
     let queue = Queue::<u32>::new(&mem, "events", 16)?;
-    
+
     // Push some values into the queue
     for i in 0..5 {
         queue.push(i)?;
@@ -37,7 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Create a stack of u64 with capacity 8
     let stack = Stack::<u64>::new(&mem, "history", 8)?;
-    
+
     // Push some values into the stack
     for i in 0..3 {
         stack.push(i * 100)?;
@@ -64,12 +64,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     once.call(|| {});
     drop(once);
 
-    println!("Created segment {} with structures: temperatures (array), events (queue), history (stack), data_mutex (mutex), resource_sem (semaphore), sync_barrier (barrier), startup_latch (latch), init_once (once)", name);
-    
+    println!(
+        "Created segment {} with structures: temperatures (array), events (queue), history (stack), data_mutex (mutex), resource_sem (semaphore), sync_barrier (barrier), startup_latch (latch), init_once (once)",
+        name
+    );
+
     // Keep the segment alive by not unlinking
     // The segment will persist after this process exits
     drop(mem);
 
     Ok(())
 }
-

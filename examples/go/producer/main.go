@@ -10,11 +10,11 @@ import (
 )
 
 const (
-	shmName    = "/zeroshm_example"
-	arrayName  = "temperatures"
-	queueName  = "events"
-	arraySize  = 100
-	queueCap   = 32
+	shmName     = "/zeroshm_example"
+	arrayName   = "temperatures"
+	queueName   = "events"
+	arraySize   = 100
+	queueCap    = 32
 	numReadings = 10
 )
 

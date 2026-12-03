@@ -254,10 +254,7 @@ fn demo_table(memory: &Memory) {
         Ok(header) => {
             println!(
                 "Table Header: entries={}/{}, next_offset={}, memory_size={}",
-                header.entry_count,
-                header.max_entries,
-                header.next_offset,
-                header.memory_size
+                header.entry_count, header.max_entries, header.next_offset, header.memory_size
             );
         }
         Err(e) => eprintln!("Failed to get table header info: {e}"),

@@ -73,4 +73,3 @@ func main() {
 
 	fmt.Println("Go producer done.")
 }
-

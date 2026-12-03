@@ -30,8 +30,8 @@ use crate::error::{Result, ZeroShmError};
 use crate::layout::RWLOCK_WRITER_ACTIVE_OFFSET;
 use crate::memory::Memory;
 use crate::sync::mutex::{Mutex, MutexGuard};
-use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::thread;
 
 /// Size of the RWLock state in bytes.
@@ -175,7 +175,7 @@ impl RWLock {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "rwlock state for '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -206,9 +206,20 @@ impl RWLock {
     ///
     /// Returns a `RwLockReadGuard` that releases the lock on drop.
     pub fn reader_lock(&self) -> Result<RwLockReadGuard> {
-        let writer_active =
-            unsafe { self.memory.at(self.offset + 4).cast::<AtomicI32>().as_ref().unwrap() };
-        let readers = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let writer_active = unsafe {
+            self.memory
+                .at(self.offset + 4)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
+        let readers = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         // Lock reader mutex, check for writer, increment readers, unlock
         loop {
@@ -249,8 +260,13 @@ impl RWLock {
         };
 
         // Check if writer is active
-        let writer_active =
-            unsafe { self.memory.at(self.offset + 4).cast::<AtomicI32>().as_ref().unwrap() };
+        let writer_active = unsafe {
+            self.memory
+                .at(self.offset + 4)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         if writer_active.load(Ordering::Acquire) != 0 {
             drop(guard);
@@ -258,7 +274,13 @@ impl RWLock {
         }
 
         // Increment readers count
-        let readers = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let readers = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         readers.fetch_add(1, Ordering::Release);
 
         // Unlock reader mutex
@@ -277,7 +299,13 @@ impl RWLock {
 
     /// Release the reader lock.
     pub fn reader_unlock(&self) -> Result<()> {
-        let readers = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let readers = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         let prev = readers.fetch_sub(1, Ordering::Release);
         debug_assert!(prev > 0, "reader_unlock without a matching reader_lock");
         Ok(())
@@ -298,15 +326,26 @@ impl RWLock {
         let _rguard = self.reader_mutex.lock()?;
 
         // Mark writer as active
-        let writer_active =
-            unsafe { self.memory.at(self.offset + 4).cast::<AtomicI32>().as_ref().unwrap() };
+        let writer_active = unsafe {
+            self.memory
+                .at(self.offset + 4)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         writer_active.store(1, Ordering::Release);
 
         // Unlock reader mutex (writers can set the flag, readers see it)
         drop(_rguard);
 
         // Wait for all readers to finish
-        let readers = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let readers = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         while readers.load(Ordering::Acquire) > 0 {
             thread::yield_now();
@@ -344,7 +383,13 @@ impl RWLock {
         };
 
         // Check if any readers are active
-        let readers = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let readers = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
 
         if readers.load(Ordering::Acquire) > 0 {
             drop(rguard);
@@ -353,8 +398,13 @@ impl RWLock {
         }
 
         // Mark writer as active
-        let writer_active =
-            unsafe { self.memory.at(self.offset + 4).cast::<AtomicI32>().as_ref().unwrap() };
+        let writer_active = unsafe {
+            self.memory
+                .at(self.offset + 4)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         writer_active.store(1, Ordering::Release);
 
         // Unlock reader mutex
@@ -377,22 +427,38 @@ impl RWLock {
     /// Clears the writer_active flag so readers can proceed.
     /// The writer mutex is released by the RwLockWriteGuard's drop.
     pub fn writer_unlock(&self) -> Result<()> {
-        let writer_active =
-            unsafe { self.memory.at(self.offset + 4).cast::<AtomicI32>().as_ref().unwrap() };
+        let writer_active = unsafe {
+            self.memory
+                .at(self.offset + 4)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         writer_active.store(0, Ordering::Release);
         Ok(())
     }
 
     /// Get the number of active readers.
     pub fn readers(&self) -> i32 {
-        let readers = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let readers = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         readers.load(Ordering::Acquire)
     }
 
     /// Check if a writer currently holds the lock.
     pub fn is_writer_locked(&self) -> bool {
-        let writer_active =
-            unsafe { self.memory.at(self.offset + 4).cast::<AtomicI32>().as_ref().unwrap() };
+        let writer_active = unsafe {
+            self.memory
+                .at(self.offset + 4)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         writer_active.load(Ordering::Acquire) != 0
     }
 
@@ -417,9 +483,9 @@ mod tests {
     use super::*;
     use crate::array::Array;
     use crate::memory::Memory;
+    use crate::platform;
     use std::sync::Arc;
     use std::thread;
-    use crate::platform;
     use std::time::Duration;
 
     fn setup_memory(suffix: &str) -> (Memory, String) {
@@ -664,4 +730,3 @@ mod tests {
         cleanup_memory(&mem, &name);
     }
 }
-

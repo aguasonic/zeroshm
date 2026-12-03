@@ -12,10 +12,10 @@
 use crate::error::{Result, ZeroShmError};
 use crate::hash::hash_name;
 use crate::layout::{
-    align_up, ENTRY_SIZE, HEADER_SIZE, MAX_NAME_SIZE, MIN_NAME_SIZE, TABLE_MAGIC, TABLE_VERSION,
-    NAME_FIELD_SIZE,
-    TABLE_MAGIC_OFFSET, TABLE_VERSION_OFFSET, TABLE_ENTRY_COUNT_OFFSET,
-    TABLE_MAX_ENTRIES_OFFSET, TABLE_MEMORY_SIZE_OFFSET, TABLE_NEXT_OFFSET_OFFSET,
+    ENTRY_SIZE, HEADER_SIZE, MAX_NAME_SIZE, MIN_NAME_SIZE, NAME_FIELD_SIZE,
+    TABLE_ENTRY_COUNT_OFFSET, TABLE_MAGIC, TABLE_MAGIC_OFFSET, TABLE_MAX_ENTRIES_OFFSET,
+    TABLE_MEMORY_SIZE_OFFSET, TABLE_NEXT_OFFSET_OFFSET, TABLE_VERSION, TABLE_VERSION_OFFSET,
+    align_up,
 };
 
 /// Entry field offsets within the 384-byte entry slot.
@@ -72,24 +72,53 @@ impl TableHeader {
     pub(crate) fn from_bytes(data: &[u8]) -> Self {
         assert!(data.len() >= HEADER_SIZE);
         TableHeader {
-            magic: u32::from_le_bytes(data[TABLE_MAGIC_OFFSET..TABLE_MAGIC_OFFSET+4].try_into().unwrap()),
-            version: u32::from_le_bytes(data[TABLE_VERSION_OFFSET..TABLE_VERSION_OFFSET+4].try_into().unwrap()),
-            entry_count: u32::from_le_bytes(data[TABLE_ENTRY_COUNT_OFFSET..TABLE_ENTRY_COUNT_OFFSET+4].try_into().unwrap()),
-            max_entries: u32::from_le_bytes(data[TABLE_MAX_ENTRIES_OFFSET..TABLE_MAX_ENTRIES_OFFSET+4].try_into().unwrap()),
-            memory_size: u64::from_le_bytes(data[TABLE_MEMORY_SIZE_OFFSET..TABLE_MEMORY_SIZE_OFFSET+8].try_into().unwrap()),
-            next_offset: u64::from_le_bytes(data[TABLE_NEXT_OFFSET_OFFSET..TABLE_NEXT_OFFSET_OFFSET+8].try_into().unwrap()),
+            magic: u32::from_le_bytes(
+                data[TABLE_MAGIC_OFFSET..TABLE_MAGIC_OFFSET + 4]
+                    .try_into()
+                    .unwrap(),
+            ),
+            version: u32::from_le_bytes(
+                data[TABLE_VERSION_OFFSET..TABLE_VERSION_OFFSET + 4]
+                    .try_into()
+                    .unwrap(),
+            ),
+            entry_count: u32::from_le_bytes(
+                data[TABLE_ENTRY_COUNT_OFFSET..TABLE_ENTRY_COUNT_OFFSET + 4]
+                    .try_into()
+                    .unwrap(),
+            ),
+            max_entries: u32::from_le_bytes(
+                data[TABLE_MAX_ENTRIES_OFFSET..TABLE_MAX_ENTRIES_OFFSET + 4]
+                    .try_into()
+                    .unwrap(),
+            ),
+            memory_size: u64::from_le_bytes(
+                data[TABLE_MEMORY_SIZE_OFFSET..TABLE_MEMORY_SIZE_OFFSET + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            next_offset: u64::from_le_bytes(
+                data[TABLE_NEXT_OFFSET_OFFSET..TABLE_NEXT_OFFSET_OFFSET + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
         }
     }
 
     /// Serialize the header into 32 bytes of little-endian data.
     pub(crate) fn to_bytes(&self, data: &mut [u8]) {
         assert!(data.len() >= HEADER_SIZE);
-        data[TABLE_MAGIC_OFFSET..TABLE_MAGIC_OFFSET+4].copy_from_slice(&self.magic.to_le_bytes());
-        data[TABLE_VERSION_OFFSET..TABLE_VERSION_OFFSET+4].copy_from_slice(&self.version.to_le_bytes());
-        data[TABLE_ENTRY_COUNT_OFFSET..TABLE_ENTRY_COUNT_OFFSET+4].copy_from_slice(&self.entry_count.to_le_bytes());
-        data[TABLE_MAX_ENTRIES_OFFSET..TABLE_MAX_ENTRIES_OFFSET+4].copy_from_slice(&self.max_entries.to_le_bytes());
-        data[TABLE_MEMORY_SIZE_OFFSET..TABLE_MEMORY_SIZE_OFFSET+8].copy_from_slice(&self.memory_size.to_le_bytes());
-        data[TABLE_NEXT_OFFSET_OFFSET..TABLE_NEXT_OFFSET_OFFSET+8].copy_from_slice(&self.next_offset.to_le_bytes());
+        data[TABLE_MAGIC_OFFSET..TABLE_MAGIC_OFFSET + 4].copy_from_slice(&self.magic.to_le_bytes());
+        data[TABLE_VERSION_OFFSET..TABLE_VERSION_OFFSET + 4]
+            .copy_from_slice(&self.version.to_le_bytes());
+        data[TABLE_ENTRY_COUNT_OFFSET..TABLE_ENTRY_COUNT_OFFSET + 4]
+            .copy_from_slice(&self.entry_count.to_le_bytes());
+        data[TABLE_MAX_ENTRIES_OFFSET..TABLE_MAX_ENTRIES_OFFSET + 4]
+            .copy_from_slice(&self.max_entries.to_le_bytes());
+        data[TABLE_MEMORY_SIZE_OFFSET..TABLE_MEMORY_SIZE_OFFSET + 8]
+            .copy_from_slice(&self.memory_size.to_le_bytes());
+        data[TABLE_NEXT_OFFSET_OFFSET..TABLE_NEXT_OFFSET_OFFSET + 8]
+            .copy_from_slice(&self.next_offset.to_le_bytes());
     }
 }
 
@@ -114,12 +143,26 @@ impl TableEntry {
     pub(crate) fn from_bytes(data: &[u8]) -> Self {
         assert!(data.len() >= ENTRY_SIZE);
         let mut entry = TableEntry {
-            hash: u64::from_le_bytes(data[ENTRY_HASH_OFFSET..ENTRY_HASH_OFFSET+8].try_into().unwrap()),
-            offset: u64::from_le_bytes(data[ENTRY_OFFSET_OFFSET..ENTRY_OFFSET_OFFSET+8].try_into().unwrap()),
-            size: u64::from_le_bytes(data[ENTRY_SIZE_OFFSET..ENTRY_SIZE_OFFSET+8].try_into().unwrap()),
+            hash: u64::from_le_bytes(
+                data[ENTRY_HASH_OFFSET..ENTRY_HASH_OFFSET + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            offset: u64::from_le_bytes(
+                data[ENTRY_OFFSET_OFFSET..ENTRY_OFFSET_OFFSET + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            size: u64::from_le_bytes(
+                data[ENTRY_SIZE_OFFSET..ENTRY_SIZE_OFFSET + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
             name: [0u8; NAME_FIELD_SIZE],
         };
-        entry.name.copy_from_slice(&data[ENTRY_NAME_OFFSET..ENTRY_NAME_END]);
+        entry
+            .name
+            .copy_from_slice(&data[ENTRY_NAME_OFFSET..ENTRY_NAME_END]);
         entry
     }
 
@@ -127,9 +170,10 @@ impl TableEntry {
     /// The padding region (bytes ENTRY_NAME_END..ENTRY_SIZE) is zeroed.
     pub(crate) fn to_bytes(&self, data: &mut [u8]) {
         assert!(data.len() >= ENTRY_SIZE);
-        data[ENTRY_HASH_OFFSET..ENTRY_HASH_OFFSET+8].copy_from_slice(&self.hash.to_le_bytes());
-        data[ENTRY_OFFSET_OFFSET..ENTRY_OFFSET_OFFSET+8].copy_from_slice(&self.offset.to_le_bytes());
-        data[ENTRY_SIZE_OFFSET..ENTRY_SIZE_OFFSET+8].copy_from_slice(&self.size.to_le_bytes());
+        data[ENTRY_HASH_OFFSET..ENTRY_HASH_OFFSET + 8].copy_from_slice(&self.hash.to_le_bytes());
+        data[ENTRY_OFFSET_OFFSET..ENTRY_OFFSET_OFFSET + 8]
+            .copy_from_slice(&self.offset.to_le_bytes());
+        data[ENTRY_SIZE_OFFSET..ENTRY_SIZE_OFFSET + 8].copy_from_slice(&self.size.to_le_bytes());
         data[ENTRY_NAME_OFFSET..ENTRY_NAME_END].copy_from_slice(&self.name);
         // Zero the padding region
         data[ENTRY_NAME_END..ENTRY_SIZE].fill(0);
@@ -185,7 +229,12 @@ impl Table {
     /// * `max_entries` -- Maximum number of table entries
     /// * `memory_size` -- Total size of the shared memory segment
     /// * `create` -- If true, initialize a new table; if false, validate existing
-    pub(crate) fn new(data: *mut u8, max_entries: usize, memory_size: usize, create: bool) -> Result<Self> {
+    pub(crate) fn new(
+        data: *mut u8,
+        max_entries: usize,
+        memory_size: usize,
+        create: bool,
+    ) -> Result<Self> {
         if max_entries == 0 {
             return Err(ZeroShmError::SizeError(
                 "max_entries must be greater than zero".to_string(),
@@ -240,11 +289,7 @@ impl Table {
             // Write header
             let mut header_bytes = [0u8; HEADER_SIZE];
             header.to_bytes(&mut header_bytes);
-            std::ptr::copy_nonoverlapping(
-                header_bytes.as_ptr(),
-                self.data,
-                HEADER_SIZE,
-            );
+            std::ptr::copy_nonoverlapping(header_bytes.as_ptr(), self.data, HEADER_SIZE);
 
             // Zero out entries
             let entries_start = self.data.add(HEADER_SIZE);
@@ -437,7 +482,10 @@ impl Table {
         let aligned = align_up(header.next_offset as usize, align);
 
         // Check bounds
-        if aligned.checked_add(size).map_or(true, |end| end > self.memory_size) {
+        if aligned
+            .checked_add(size)
+            .map_or(true, |end| end > self.memory_size)
+        {
             return Err(ZeroShmError::SizeError(format!(
                 "allocation of {} bytes at offset {} would exceed memory size {}",
                 size, aligned, self.memory_size
@@ -520,7 +568,9 @@ mod tests {
         assert_eq!(header.memory_size, size as u64);
 
         // Allocate space via public API
-        let offset = mem.allocate("test_alloc", 1000).expect("allocate should succeed");
+        let offset = mem
+            .allocate("test_alloc", 1000)
+            .expect("allocate should succeed");
 
         // Verify next_offset was updated
         let header2 = mem.table_header_info().expect("header should be readable");
@@ -542,18 +592,27 @@ mod tests {
         let mem = Memory::create(name, size, max_entries).expect("create should succeed");
 
         // Add entries via public API (allocate adds to table internally)
-        mem.allocate("sensor_data", 500).expect("allocate sensor_data should succeed");
-        mem.allocate("event_queue", 1000).expect("allocate event_queue should succeed");
-        mem.allocate("temperature", 200).expect("allocate temperature should succeed");
+        mem.allocate("sensor_data", 500)
+            .expect("allocate sensor_data should succeed");
+        mem.allocate("event_queue", 1000)
+            .expect("allocate event_queue should succeed");
+        mem.allocate("temperature", 200)
+            .expect("allocate temperature should succeed");
 
         // Verify entry count
         assert_eq!(mem.table_entry_count().expect("count"), 3);
 
         // Find entries via public API
-        let entry = mem.find("sensor_data").expect("find").expect("should exist");
+        let entry = mem
+            .find("sensor_data")
+            .expect("find")
+            .expect("should exist");
         assert!(entry.1 == 500, "sensor_data size should be 500");
 
-        let entry = mem.find("event_queue").expect("find").expect("should exist");
+        let entry = mem
+            .find("event_queue")
+            .expect("find")
+            .expect("should exist");
         assert!(entry.1 == 1000, "event_queue size should be 1000");
 
         // Find non-existent
@@ -606,7 +665,8 @@ mod tests {
         let mem = Memory::create(name, size, max_entries).expect("create should succeed");
 
         // Add entries via public API
-        mem.allocate("persistent_data", 500).expect("allocate should succeed");
+        mem.allocate("persistent_data", 500)
+            .expect("allocate should succeed");
 
         // Drop the memory
         drop(mem);
@@ -615,7 +675,10 @@ mod tests {
         let mem2 = Memory::open(name, max_entries).expect("reopen should succeed");
 
         // Verify entries persist via public API
-        let entry = mem2.find("persistent_data").expect("find").expect("entry should persist");
+        let entry = mem2
+            .find("persistent_data")
+            .expect("find")
+            .expect("entry should persist");
         assert!(entry.1 == 500, "persistent_data size should be 500");
 
         // Verify next_offset persists
@@ -745,4 +808,3 @@ mod tests {
         drop(mem);
     }
 }
-

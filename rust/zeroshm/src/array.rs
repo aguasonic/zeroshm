@@ -199,16 +199,15 @@ impl<T: Pod> Array<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "array '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
         let offset = offset as usize;
 
         // Read capacity from header (little-endian)
-        let capacity_bytes: [u8; 8] = unsafe {
-            std::ptr::read_unaligned(memory.at(offset) as *const [u8; 8])
-        };
+        let capacity_bytes: [u8; 8] =
+            unsafe { std::ptr::read_unaligned(memory.at(offset) as *const [u8; 8]) };
         let capacity = u64::from_le_bytes(capacity_bytes) as usize;
 
         // Validate size
@@ -216,7 +215,11 @@ impl<T: Pod> Array<T> {
         if size as usize != expected_size {
             return Err(ZeroShmError::SizeError(format!(
                 "size mismatch for '{}': expected {} ({} elements of {} bytes), got {} (wrong element type?)",
-                name, expected_size, capacity, T::SIZE, size
+                name,
+                expected_size,
+                capacity,
+                T::SIZE,
+                size
             )));
         }
 
@@ -235,10 +238,7 @@ impl<T: Pod> Array<T> {
     /// Panics if the index is out of bounds.
     pub fn get(&self, index: usize) -> T {
         if index >= self.capacity {
-            panic!(
-                "index {} out of bounds (capacity={})",
-                index, self.capacity
-            );
+            panic!("index {} out of bounds (capacity={})", index, self.capacity);
         }
 
         let elem_offset = self.offset + ARRAY_HEADER_SIZE + index * T::SIZE;
@@ -254,10 +254,7 @@ impl<T: Pod> Array<T> {
     /// Panics if the index is out of bounds.
     pub fn set(&self, index: usize, value: T) {
         if index >= self.capacity {
-            panic!(
-                "index {} out of bounds (capacity={})",
-                index, self.capacity
-            );
+            panic!("index {} out of bounds (capacity={})", index, self.capacity);
         }
 
         let elem_offset = self.offset + ARRAY_HEADER_SIZE + index * T::SIZE;
@@ -303,8 +300,8 @@ mod tests {
         let memory = Memory::create(name, size, 64).expect("create should succeed");
 
         // Create array of 1000 f32
-        let array: Array<f32> = Array::new(&memory, "test_array", capacity)
-            .expect("create array should succeed");
+        let array: Array<f32> =
+            Array::new(&memory, "test_array", capacity).expect("create array should succeed");
 
         assert_eq!(array.capacity(), capacity);
         assert_eq!(array.name(), "test_array");
@@ -513,4 +510,3 @@ mod tests {
         drop(memory);
     }
 }
-

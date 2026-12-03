@@ -31,35 +31,33 @@ const SEMAPHORE_CAP: i32 = 3;
 
 fn main() {
     // Create shared memory segment
-    let mem = Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES)
-        .expect("failed to create memory");
+    let mem =
+        Memory::create(SEGMENT_NAME, MEMORY_SIZE, MAX_ENTRIES).expect("failed to create memory");
 
     // Create semaphore (count=3) to limit concurrent connections
     let _sem = Semaphore::new(&mem, "semaphore", SEMAPHORE_CAP, SEMAPHORE_CAP)
         .expect("failed to create semaphore");
 
     // Create latch (count=5) - manager waits until all 5 workers complete
-    let latch = Latch::new(&mem, "latch", NUM_WORKERS as i32)
-        .expect("failed to create latch");
+    let latch = Latch::new(&mem, "latch", NUM_WORKERS as i32).expect("failed to create latch");
 
     // Create once flag for idempotent initialization
     let _once = Once::new(&mem, "once").expect("failed to create once flag");
 
     // Create event (manual-reset) for shutdown signal
-    let event = Event::new(&mem, "event", EventMode::ManualReset)
-        .expect("failed to create event");
+    let event = Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event");
 
     // Create signal for "work available" notification
-    let work_signal: Signal<i32> = Signal::new(&mem, "work_signal", 0)
-        .expect("failed to create work signal");
+    let work_signal: Signal<i32> =
+        Signal::new(&mem, "work_signal", 0).expect("failed to create work signal");
 
     // Create task counter array (one slot per worker)
-    let task_counts: Array<i64> = Array::new(&mem, "task_counts", NUM_WORKERS)
-        .expect("failed to create task counter array");
+    let task_counts: Array<i64> =
+        Array::new(&mem, "task_counts", NUM_WORKERS).expect("failed to create task counter array");
 
     // Create total tasks counter
-    let total_tasks: Array<i64> = Array::new(&mem, "total_tasks", 1)
-        .expect("failed to create total tasks counter");
+    let total_tasks: Array<i64> =
+        Array::new(&mem, "total_tasks", 1).expect("failed to create total tasks counter");
 
     println!(
         "Manager: created shared memory with semaphore({}), latch({}), once, event, signal, task_counts({}), total_tasks",
@@ -87,7 +85,8 @@ fn main() {
                 .arg(i.to_string())
                 .status()
                 .unwrap_or_else(|e| {
-                    tx.send((i, Err(format!("failed to spawn worker {}: {}", i, e)))).unwrap();
+                    tx.send((i, Err(format!("failed to spawn worker {}: {}", i, e))))
+                        .unwrap();
                     std::process::exit(1);
                 });
 
@@ -95,7 +94,8 @@ fn main() {
                 tx.send((i, Ok(()))).unwrap();
             } else {
                 let code = status.code().unwrap_or(-1);
-                tx.send((i, Err(format!("worker {} exited with code {}", i, code)))).unwrap();
+                tx.send((i, Err(format!("worker {} exited with code {}", i, code))))
+                    .unwrap();
             }
         });
 
@@ -167,8 +167,7 @@ fn main() {
 /// executable, then looks for it in the target directory.
 fn find_worker_path() -> Result<PathBuf, String> {
     // Get the directory of the current executable
-    let exe = env::current_exe()
-        .map_err(|e| format!("failed to get executable path: {}", e))?;
+    let exe = env::current_exe().map_err(|e| format!("failed to get executable path: {}", e))?;
     let exe_dir = exe.parent().ok_or("failed to get executable directory")?;
 
     // Check same directory first

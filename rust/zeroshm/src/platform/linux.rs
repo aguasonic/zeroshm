@@ -91,9 +91,7 @@ impl SharedMemoryBackend for LinuxBackend {
     fn open(name: &str) -> Result<(RawFd, *mut u8, usize)> {
         let c_path = to_devshm_path(name);
 
-        let fd = unsafe {
-            libc::open(c_path.as_ptr(), libc::O_RDWR)
-        };
+        let fd = unsafe { libc::open(c_path.as_ptr(), libc::O_RDWR) };
 
         if fd < 0 {
             let err = std::io::Error::last_os_error();
@@ -142,9 +140,7 @@ impl SharedMemoryBackend for LinuxBackend {
     fn open_readonly(name: &str) -> Result<(RawFd, *mut u8, usize)> {
         let c_path = to_devshm_path(name);
 
-        let fd = unsafe {
-            libc::open(c_path.as_ptr(), libc::O_RDONLY)
-        };
+        let fd = unsafe { libc::open(c_path.as_ptr(), libc::O_RDONLY) };
 
         if fd < 0 {
             let err = std::io::Error::last_os_error();
@@ -184,7 +180,10 @@ impl SharedMemoryBackend for LinuxBackend {
         if data == libc::MAP_FAILED {
             let err = std::io::Error::last_os_error();
             unsafe { libc::close(fd) };
-            return Err(ZeroShmError::MmapError(format!("mmap (readonly) failed: {}", err)));
+            return Err(ZeroShmError::MmapError(format!(
+                "mmap (readonly) failed: {}",
+                err
+            )));
         }
 
         Ok((fd, data as *mut u8, size))

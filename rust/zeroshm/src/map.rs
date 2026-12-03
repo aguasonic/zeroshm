@@ -27,13 +27,13 @@
 
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{align8, MAP_CAPACITY_OFFSET, MAP_KEY_SIZE_OFFSET, MAP_VALUE_SIZE_OFFSET};
+use crate::layout::{MAP_CAPACITY_OFFSET, MAP_KEY_SIZE_OFFSET, MAP_VALUE_SIZE_OFFSET, align8};
 use crate::memory::Memory;
 #[cfg(test)]
 use crate::platform;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Size of the map header in bytes.
 const MAP_HEADER_SIZE: usize = 16;
@@ -63,12 +63,8 @@ pub(crate) fn trivial_hash<T: Pod>(val: &T) -> u64 {
             let v = u16::from_ne_bytes([*bytes, *bytes.add(1)]) as u64;
             return v.wrapping_mul(2654435761);
         } else if size == 4 {
-            let v = u32::from_ne_bytes([
-                *bytes,
-                *bytes.add(1),
-                *bytes.add(2),
-                *bytes.add(3),
-            ]) as u64;
+            let v =
+                u32::from_ne_bytes([*bytes, *bytes.add(1), *bytes.add(2), *bytes.add(3)]) as u64;
             return v.wrapping_mul(2654435761);
         } else if size == 8 {
             let v = u64::from_ne_bytes([
@@ -206,7 +202,11 @@ impl<K: Pod, V: Pod> Map<K, V> {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicU32>()).store(0, Ordering::Relaxed); // size
-            base.add(MAP_CAPACITY_OFFSET).cast::<AtomicU32>().as_ref().unwrap().store(capacity, Ordering::Relaxed); // capacity
+            base.add(MAP_CAPACITY_OFFSET)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+                .store(capacity, Ordering::Relaxed); // capacity
             std::ptr::write(base.add(MAP_KEY_SIZE_OFFSET).cast::<u32>(), key_size); // key_size
             std::ptr::write(base.add(MAP_VALUE_SIZE_OFFSET).cast::<u32>(), value_size); // value_size
         }
@@ -214,8 +214,7 @@ impl<K: Pod, V: Pod> Map<K, V> {
         // Initialize all entries as empty
         unsafe {
             for i in 0..capacity as usize {
-                let entry_state =
-                    offset + MAP_HEADER_SIZE + i * entry_size as usize;
+                let entry_state = offset + MAP_HEADER_SIZE + i * entry_size as usize;
                 *memory.at_mut(entry_state).cast::<AtomicU32>() = AtomicU32::new(SLOT_EMPTY);
             }
         }
@@ -244,7 +243,7 @@ impl<K: Pod, V: Pod> Map<K, V> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "map '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -306,21 +305,15 @@ impl<K: Pod, V: Pod> Map<K, V> {
 
     /// Returns a pointer to the value of entry i (at offset 8+align8(key_size) within entry).
     fn entry_value_ptr(&self, i: usize) -> *const V {
-        let ptr = self.offset
-            + MAP_HEADER_SIZE
-            + i * self.entry_size as usize
-            + 8
-            + align8(K::SIZE);
+        let ptr =
+            self.offset + MAP_HEADER_SIZE + i * self.entry_size as usize + 8 + align8(K::SIZE);
         self.memory.at(ptr).cast::<V>()
     }
 
     /// Returns a mutable pointer to the value of entry i.
     fn entry_value_ptr_mut(&self, i: usize) -> *mut V {
-        let ptr = self.offset
-            + MAP_HEADER_SIZE
-            + i * self.entry_size as usize
-            + 8
-            + align8(K::SIZE);
+        let ptr =
+            self.offset + MAP_HEADER_SIZE + i * self.entry_size as usize + 8 + align8(K::SIZE);
         self.memory.at_mut(ptr).cast::<V>()
     }
 
@@ -369,7 +362,12 @@ impl<K: Pod, V: Pod> Map<K, V> {
                         // Update: CAS OCCUPIED -> INSERTING for exclusive access
                         if unsafe {
                             (*state_ptr)
-                                .compare_exchange(SLOT_OCCUPIED, SLOT_INSERTING, Ordering::AcqRel, Ordering::Acquire)
+                                .compare_exchange(
+                                    SLOT_OCCUPIED,
+                                    SLOT_INSERTING,
+                                    Ordering::AcqRel,
+                                    Ordering::Acquire,
+                                )
                                 .is_ok()
                         } {
                             // We exclusively own this slot; update value
@@ -412,7 +410,12 @@ impl<K: Pod, V: Pod> Map<K, V> {
 
             if unsafe {
                 (*self.entry_state_ptr_mut(target))
-                    .compare_exchange(expected, SLOT_INSERTING, Ordering::AcqRel, Ordering::Acquire)
+                    .compare_exchange(
+                        expected,
+                        SLOT_INSERTING,
+                        Ordering::AcqRel,
+                        Ordering::Acquire,
+                    )
                     .is_ok()
             } {
                 // We exclusively own this slot; write key and value
@@ -516,7 +519,12 @@ impl<K: Pod, V: Pod> Map<K, V> {
                         // CAS from OCCUPIED to DELETED
                         if unsafe {
                             (*state_ptr)
-                                .compare_exchange(SLOT_OCCUPIED, SLOT_DELETED, Ordering::Release, Ordering::Acquire)
+                                .compare_exchange(
+                                    SLOT_OCCUPIED,
+                                    SLOT_DELETED,
+                                    Ordering::Release,
+                                    Ordering::Acquire,
+                                )
                                 .is_ok()
                         } {
                             unsafe {
@@ -545,8 +553,7 @@ impl<K: Pod, V: Pod> Map<K, V> {
     /// Get current size (number of occupied slots).
     pub fn len(&self) -> usize {
         unsafe {
-            (*self.memory.at(self.offset).cast::<AtomicU32>()).load(Ordering::Relaxed)
-                as usize
+            (*self.memory.at(self.offset).cast::<AtomicU32>()).load(Ordering::Relaxed) as usize
         }
     }
 
@@ -888,10 +895,7 @@ mod tests {
         map.insert(&3, &300);
 
         // Collect all entries via iter()
-        let mut collected: Vec<(u64, i64)> = map
-            .iter()
-            .map(|(k, v)| (*k, *v))
-            .collect();
+        let mut collected: Vec<(u64, i64)> = map.iter().map(|(k, v)| (*k, *v)).collect();
         collected.sort();
 
         assert_eq!(collected, vec![(1, 100), (2, 200), (3, 300)]);
@@ -957,4 +961,3 @@ mod tests {
         drop(memory);
     }
 }
-

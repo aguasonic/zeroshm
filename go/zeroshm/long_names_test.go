@@ -15,7 +15,7 @@ func TestLongNames(t *testing.T) {
 		{50, true},
 		{100, true},
 		{200, true},
-		{254, true}, // max allowed (254 chars + 1 null = 255 bytes)
+		{254, true},  // max allowed (254 chars + 1 null = 255 bytes)
 		{255, false}, // too long
 		{300, false}, // way too long
 	}
@@ -24,7 +24,7 @@ func TestLongNames(t *testing.T) {
 		t.Run(strings.Repeat("a", tc.nameLen)[:10]+"...", func(t *testing.T) {
 			// Table with 8 entries: 32 + 8*384 = 3104 bytes (EntrySize is 384 per spec)
 			tableSize := HeaderSize + 8*EntrySize
-			data := make([]byte, tableSize+1024)  // Extra space for the allocated region
+			data := make([]byte, tableSize+1024) // Extra space for the allocated region
 			table, err := newTable(data, 8, len(data), true)
 			if err != nil {
 				t.Fatalf("newTable failed: %v", err)

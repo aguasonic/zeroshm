@@ -84,10 +84,10 @@ import "unsafe"
 // Pthread structure sizes and alignments for the unified Latest[T] layout.
 // These are determined at package initialization from the platform's pthread.h.
 var (
-	pthreadMutexSize = int(C.zeroshm_pthread_mutex_size())
+	pthreadMutexSize  = int(C.zeroshm_pthread_mutex_size())
 	pthreadMutexAlign = int(C.zeroshm_pthread_mutex_align())
-	pthreadCondSize = int(C.zeroshm_pthread_cond_size())
-	pthreadCondAlign = int(C.zeroshm_pthread_cond_align())
+	pthreadCondSize   = int(C.zeroshm_pthread_cond_size())
+	pthreadCondAlign  = int(C.zeroshm_pthread_cond_align())
 )
 
 // initProcessSharedMutex initializes the mutex at the given shared memory pointer

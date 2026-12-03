@@ -84,10 +84,10 @@ func NewStack[T Numeric](memory *Memory, name string, capacity int) (*Stack[T], 
 	data := memory.data
 
 	// Write header (top = -1 means empty)
-	binary.LittleEndian.PutUint32(data[offset+StackTopOffset:], 0xFFFFFFFF)         // top = -1
+	binary.LittleEndian.PutUint32(data[offset+StackTopOffset:], 0xFFFFFFFF)            // top = -1
 	binary.LittleEndian.PutUint32(data[offset+StackCapacityOffset:], uint32(capacity)) // capacity
 	binary.LittleEndian.PutUint32(data[offset+StackElemSizeOffset:], uint32(elemSize)) // elem_size
-	binary.LittleEndian.PutUint32(data[offset+StackReservedOffset:], 0)               // reserved
+	binary.LittleEndian.PutUint32(data[offset+StackReservedOffset:], 0)                // reserved
 
 	// Zero-initialize data, padding, and state areas (state[i] = EMPTY = 0)
 	start := offset + StackHeaderSize

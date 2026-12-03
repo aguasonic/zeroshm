@@ -3,10 +3,10 @@
 //
 // The worker opens the shared memory segment created by the coordinator
 // and performs 3 phases of work:
-//   1. Acquire the mutex
-//   2. Increment its slot in the counter array
-//   3. Release the mutex
-//   4. Wait at the barrier
+//  1. Acquire the mutex
+//  2. Increment its slot in the counter array
+//  3. Release the mutex
+//  4. Wait at the barrier
 //
 // The worker ID is passed as the first command-line argument.
 package main

@@ -1,6 +1,5 @@
 package zeroshm
 
-
 import (
 	"fmt"
 	"sync/atomic"

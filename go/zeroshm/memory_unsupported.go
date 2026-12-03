@@ -18,4 +18,3 @@ func (m *Memory) Unlink() error { return unsupportedOSError() }
 
 // UnlinkName removes a shared memory segment by name. Unsupported on this OS.
 func UnlinkName(name string) error { return unsupportedOSError() }
-

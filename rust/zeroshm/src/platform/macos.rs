@@ -19,10 +19,7 @@ fn to_cstring(name: &str) -> CString {
 impl SharedMemoryBackend for MacosBackend {
     fn create(name: &str, size: usize, perm: libc::mode_t) -> Result<(RawFd, *mut u8, usize)> {
         if name.len() > MAX_SHM_NAME_LEN - 1 {
-            return Err(ZeroShmError::NameTooLong(
-                name.len(),
-                MAX_SHM_NAME_LEN - 1,
-            ));
+            return Err(ZeroShmError::NameTooLong(name.len(), MAX_SHM_NAME_LEN - 1));
         }
 
         let c_name = to_cstring(name);
@@ -105,17 +102,12 @@ impl SharedMemoryBackend for MacosBackend {
 
     fn open(name: &str) -> Result<(RawFd, *mut u8, usize)> {
         if name.len() > MAX_SHM_NAME_LEN - 1 {
-            return Err(ZeroShmError::NameTooLong(
-                name.len(),
-                MAX_SHM_NAME_LEN - 1,
-            ));
+            return Err(ZeroShmError::NameTooLong(name.len(), MAX_SHM_NAME_LEN - 1));
         }
 
         let c_name = to_cstring(name);
 
-        let fd = unsafe {
-            libc::shm_open(c_name.as_ptr(), libc::O_RDWR)
-        };
+        let fd = unsafe { libc::shm_open(c_name.as_ptr(), libc::O_RDWR) };
 
         if fd < 0 {
             let err = std::io::Error::last_os_error();
@@ -163,17 +155,12 @@ impl SharedMemoryBackend for MacosBackend {
 
     fn open_readonly(name: &str) -> Result<(RawFd, *mut u8, usize)> {
         if name.len() > MAX_SHM_NAME_LEN - 1 {
-            return Err(ZeroShmError::NameTooLong(
-                name.len(),
-                MAX_SHM_NAME_LEN - 1,
-            ));
+            return Err(ZeroShmError::NameTooLong(name.len(), MAX_SHM_NAME_LEN - 1));
         }
 
         let c_name = to_cstring(name);
 
-        let fd = unsafe {
-            libc::shm_open(c_name.as_ptr(), libc::O_RDONLY)
-        };
+        let fd = unsafe { libc::shm_open(c_name.as_ptr(), libc::O_RDONLY) };
 
         if fd < 0 {
             let err = std::io::Error::last_os_error();
@@ -213,7 +200,10 @@ impl SharedMemoryBackend for MacosBackend {
         if data == libc::MAP_FAILED {
             let err = std::io::Error::last_os_error();
             unsafe { libc::close(fd) };
-            return Err(ZeroShmError::MmapError(format!("mmap (readonly) failed: {}", err)));
+            return Err(ZeroShmError::MmapError(format!(
+                "mmap (readonly) failed: {}",
+                err
+            )));
         }
 
         Ok((fd, data as *mut u8, size))
@@ -241,4 +231,3 @@ impl SharedMemoryBackend for MacosBackend {
         Ok(())
     }
 }
-

@@ -17,13 +17,13 @@
 
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{RING_READ_POS_OFFSET, RING_CAPACITY_OFFSET, RING_ELEM_SIZE_OFFSET};
+use crate::layout::{RING_CAPACITY_OFFSET, RING_ELEM_SIZE_OFFSET, RING_READ_POS_OFFSET};
 use crate::memory::Memory;
 #[cfg(test)]
 use crate::platform;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Size of the ring header in bytes.
 const RING_HEADER_SIZE: usize = 24;
@@ -98,8 +98,15 @@ impl<T: Pod> Ring<T> {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicU64>()).store(0, Ordering::Relaxed); // write_pos
-            base.add(RING_READ_POS_OFFSET).cast::<AtomicU64>().as_ref().unwrap().store(0, Ordering::Relaxed); // read_pos
-            std::ptr::write(base.add(RING_CAPACITY_OFFSET).cast::<u32>(), byte_capacity as u32); // capacity
+            base.add(RING_READ_POS_OFFSET)
+                .cast::<AtomicU64>()
+                .as_ref()
+                .unwrap()
+                .store(0, Ordering::Relaxed); // read_pos
+            std::ptr::write(
+                base.add(RING_CAPACITY_OFFSET).cast::<u32>(),
+                byte_capacity as u32,
+            ); // capacity
             std::ptr::write(base.add(RING_ELEM_SIZE_OFFSET).cast::<u32>(), elem_size); // elem_size
         }
 
@@ -125,7 +132,7 @@ impl<T: Pod> Ring<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "ring '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -162,11 +169,7 @@ impl<T: Pod> Ring<T> {
         unsafe {
             let base = self.memory.at_mut(self.offset);
             let write_pos_atomic = base.cast::<AtomicU64>();
-            let read_pos_atomic = base
-                .add(8)
-                .cast::<AtomicU64>()
-                .as_ref()
-                .unwrap();
+            let read_pos_atomic = base.add(8).cast::<AtomicU64>().as_ref().unwrap();
 
             loop {
                 let write_pos = (*write_pos_atomic).load(Ordering::Relaxed);
@@ -280,11 +283,7 @@ impl<T: Pod> Ring<T> {
         unsafe {
             let base = self.memory.at_mut(self.offset);
             let write_pos_atomic = base.cast::<AtomicU64>();
-            let read_pos_atomic = base
-                .add(8)
-                .cast::<AtomicU64>()
-                .as_ref()
-                .unwrap();
+            let read_pos_atomic = base.add(8).cast::<AtomicU64>().as_ref().unwrap();
 
             loop {
                 let write_pos = (*write_pos_atomic).load(Ordering::Relaxed);

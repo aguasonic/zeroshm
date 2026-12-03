@@ -4,13 +4,12 @@
 //! primitive synchronization and data structures. These enable advanced
 //! coordination patterns across process boundaries.
 
+pub mod channel;
 pub mod future;
 pub mod lazy;
 pub mod stream;
-pub mod channel;
 
+pub use channel::Channel;
 pub use future::Future;
 pub use lazy::Lazy;
 pub use stream::Stream;
-pub use channel::Channel;
-

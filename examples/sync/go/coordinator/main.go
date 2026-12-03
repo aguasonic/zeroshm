@@ -7,10 +7,10 @@
 //   - A counter array with 4 slots
 //
 // It then spawns 4 worker processes, each of which:
-//   1. Acquires the mutex before writing to the counter array
-//   2. Increments its slot in the counter
-//   3. Releases the mutex
-//   4. Waits at the barrier
+//  1. Acquires the mutex before writing to the counter array
+//  2. Increments its slot in the counter
+//  3. Releases the mutex
+//  4. Waits at the barrier
 //
 // This is repeated for 3 phases, so each worker increments its counter 3 times.
 // After all workers exit, the coordinator verifies the final counter values.
@@ -29,12 +29,12 @@ import (
 )
 
 const (
-	segmentName    = "/zeroshm_sync"
-	numWorkers     = 4
-	numPhases      = 3
-	memorySize     = 64 * 1024 // 64KB
-	maxEntries     = 64
-	perm           = os.FileMode(0666) // Allow other processes to read/write
+	segmentName = "/zeroshm_sync"
+	numWorkers  = 4
+	numPhases   = 3
+	memorySize  = 64 * 1024 // 64KB
+	maxEntries  = 64
+	perm        = os.FileMode(0666) // Allow other processes to read/write
 )
 
 func main() {

@@ -68,13 +68,19 @@ mod tests {
     #[test]
     fn test_open_error_display() {
         let err = ZeroShmError::OpenError("segment not found".to_string());
-        assert_eq!(format!("{}", err), "failed to open shared memory segment: segment not found");
+        assert_eq!(
+            format!("{}", err),
+            "failed to open shared memory segment: segment not found"
+        );
     }
 
     #[test]
     fn test_mmap_error_display() {
         let err = ZeroShmError::MmapError("permission denied".to_string());
-        assert_eq!(format!("{}", err), "failed to mmap shared memory: permission denied");
+        assert_eq!(
+            format!("{}", err),
+            "failed to mmap shared memory: permission denied"
+        );
     }
 
     #[test]
@@ -104,13 +110,19 @@ mod tests {
     #[test]
     fn test_name_too_long_display() {
         let err = ZeroShmError::NameTooLong(300, 254);
-        assert_eq!(format!("{}", err), "name too long: 300 characters (max 254)");
+        assert_eq!(
+            format!("{}", err),
+            "name too long: 300 characters (max 254)"
+        );
     }
 
     #[test]
     fn test_invalid_magic_display() {
         let err = ZeroShmError::InvalidMagic;
-        assert_eq!(format!("{}", err), "invalid magic number: expected 0x5A49504D, got 0x0");
+        assert_eq!(
+            format!("{}", err),
+            "invalid magic number: expected 0x5A49504D, got 0x0"
+        );
     }
 
     #[test]
@@ -133,7 +145,8 @@ mod tests {
 
     #[test]
     fn test_io_error_display() {
-        let err = ZeroShmError::IoError(std::io::Error::new(std::io::ErrorKind::NotFound, "missing"));
+        let err =
+            ZeroShmError::IoError(std::io::Error::new(std::io::ErrorKind::NotFound, "missing"));
         assert_eq!(format!("{}", err), "I/O error: missing");
     }
 
@@ -144,4 +157,3 @@ mod tests {
         assert_eq!(format!("{}", err), "I/O error: denied");
     }
 }
-

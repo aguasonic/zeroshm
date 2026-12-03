@@ -21,14 +21,14 @@
 
 use crate::array::Pod;
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{align8, SET_CAPACITY_OFFSET, SET_ELEM_SIZE_OFFSET, SET_RESERVED_OFFSET};
+use crate::layout::{SET_CAPACITY_OFFSET, SET_ELEM_SIZE_OFFSET, SET_RESERVED_OFFSET, align8};
 use crate::map::trivial_hash;
 use crate::memory::Memory;
 #[cfg(test)]
 use crate::platform;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Size of the set header in bytes.
 const SET_HEADER_SIZE: usize = 16;
@@ -115,7 +115,11 @@ impl<T: Pod> Set<T> {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicU32>()).store(0, Ordering::Relaxed); // size
-            base.add(SET_CAPACITY_OFFSET).cast::<AtomicU32>().as_ref().unwrap().store(capacity, Ordering::Relaxed); // capacity
+            base.add(SET_CAPACITY_OFFSET)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+                .store(capacity, Ordering::Relaxed); // capacity
             std::ptr::write(base.add(SET_ELEM_SIZE_OFFSET).cast::<u32>(), elem_size); // elem_size
             std::ptr::write(base.add(SET_RESERVED_OFFSET).cast::<u32>(), 0); // reserved
         }
@@ -123,8 +127,7 @@ impl<T: Pod> Set<T> {
         // Initialize all entries as empty
         unsafe {
             for i in 0..capacity as usize {
-                let entry_state =
-                    offset + SET_HEADER_SIZE + i * entry_size as usize;
+                let entry_state = offset + SET_HEADER_SIZE + i * entry_size as usize;
                 *memory.at_mut(entry_state).cast::<AtomicU32>() = AtomicU32::new(SLOT_EMPTY);
             }
         }
@@ -152,7 +155,7 @@ impl<T: Pod> Set<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "set '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -282,7 +285,12 @@ impl<T: Pod> Set<T> {
 
             if unsafe {
                 (*self.entry_state_ptr_mut(target))
-                    .compare_exchange(expected, SLOT_INSERTING, Ordering::AcqRel, Ordering::Acquire)
+                    .compare_exchange(
+                        expected,
+                        SLOT_INSERTING,
+                        Ordering::AcqRel,
+                        Ordering::Acquire,
+                    )
                     .is_ok()
             } {
                 // We exclusively own this slot; write value
@@ -384,7 +392,12 @@ impl<T: Pod> Set<T> {
                         // CAS from OCCUPIED to DELETED
                         if unsafe {
                             (*state_ptr)
-                                .compare_exchange(SLOT_OCCUPIED, SLOT_DELETED, Ordering::Release, Ordering::Acquire)
+                                .compare_exchange(
+                                    SLOT_OCCUPIED,
+                                    SLOT_DELETED,
+                                    Ordering::Release,
+                                    Ordering::Acquire,
+                                )
                                 .is_ok()
                         } {
                             unsafe {
@@ -408,8 +421,7 @@ impl<T: Pod> Set<T> {
     /// Get current size (number of occupied slots).
     pub fn len(&self) -> usize {
         unsafe {
-            (*self.memory.at(self.offset).cast::<AtomicU32>()).load(Ordering::Relaxed)
-                as usize
+            (*self.memory.at(self.offset).cast::<AtomicU32>()).load(Ordering::Relaxed) as usize
         }
     }
 
@@ -617,4 +629,3 @@ mod tests {
         drop(memory);
     }
 }
-

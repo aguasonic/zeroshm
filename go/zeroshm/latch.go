@@ -60,10 +60,10 @@ func NewLatch(memory *Memory, name string, count int32) (*Latch, error) {
 	data := memory.data
 
 	// Write header
-	binary.LittleEndian.PutUint32(data[offset+LatchCountOffset:], uint32(count))   // count
+	binary.LittleEndian.PutUint32(data[offset+LatchCountOffset:], uint32(count))        // count
 	binary.LittleEndian.PutUint32(data[offset+LatchInitialCountOffset:], uint32(count)) // initial_count
-	binary.LittleEndian.PutUint32(data[offset+LatchPadding0Offset:], 0)             // padding[0]
-	binary.LittleEndian.PutUint32(data[offset+LatchPadding1Offset:], 0)            // padding[1]
+	binary.LittleEndian.PutUint32(data[offset+LatchPadding0Offset:], 0)                 // padding[0]
+	binary.LittleEndian.PutUint32(data[offset+LatchPadding1Offset:], 0)                 // padding[1]
 
 	return &Latch{
 		memory:       memory,

@@ -13,11 +13,11 @@ import (
 )
 
 const (
-	shmName      = "/zeroshm_latest"
-	latestName   = "gauge"
-	numUpdates   = 10
-	updateDelay  = 1 * time.Second
-	drainTime    = 5 * time.Second
+	shmName     = "/zeroshm_latest"
+	latestName  = "gauge"
+	numUpdates  = 10
+	updateDelay = 1 * time.Second
+	drainTime   = 5 * time.Second
 )
 
 func main() {

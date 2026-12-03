@@ -40,15 +40,15 @@ var MapNotFound = errors.New("key not found in map")
 //   - value_size: uint32 (sizeof(V))
 //   - entries: capacity * (state(4) + key(K) + value(V), aligned)
 type Map[K Numeric, V Numeric] struct {
-	memory     *Memory
-	name       string
-	offset     int
-	capacity   int
-	keySize    int
-	valSize    int
-	keyOffset  int
-	valOffset  int
-	entrySize  int
+	memory    *Memory
+	name      string
+	offset    int
+	capacity  int
+	keySize   int
+	valSize   int
+	keyOffset int
+	valOffset int
+	entrySize int
 }
 
 // MapEntry represents a single slot in the map.
@@ -94,10 +94,10 @@ func NewMap[K Numeric, V Numeric](memory *Memory, name string, capacity int) (*M
 
 	// Initialize header
 	data := memory.data
-	binary.LittleEndian.PutUint32(data[offset+MapSizeOffset:offset+MapSizeOffset+U32Size], 0)                    // size = 0
-	binary.LittleEndian.PutUint32(data[offset+MapCapacityOffset:offset+MapCapacityOffset+U32Size], uint32(capacity))   // capacity
-	binary.LittleEndian.PutUint32(data[offset+MapKeySizeOffset:offset+MapKeySizeOffset+U32Size], uint32(keySize))   // key_size
-	binary.LittleEndian.PutUint32(data[offset+MapValueSizeOffset:offset+MapValueSizeOffset+U32Size], uint32(valSize))  // value_size
+	binary.LittleEndian.PutUint32(data[offset+MapSizeOffset:offset+MapSizeOffset+U32Size], 0)                         // size = 0
+	binary.LittleEndian.PutUint32(data[offset+MapCapacityOffset:offset+MapCapacityOffset+U32Size], uint32(capacity))  // capacity
+	binary.LittleEndian.PutUint32(data[offset+MapKeySizeOffset:offset+MapKeySizeOffset+U32Size], uint32(keySize))     // key_size
+	binary.LittleEndian.PutUint32(data[offset+MapValueSizeOffset:offset+MapValueSizeOffset+U32Size], uint32(valSize)) // value_size
 
 	// Initialize all entries as empty
 	dataStart := offset + MapHeaderSize

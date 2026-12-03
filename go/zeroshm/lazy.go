@@ -38,11 +38,11 @@ var LazyNotReady = errors.New("lazy value not computed yet")
 //   - value: T
 //   - error_msg: [256]byte
 type Lazy[T Numeric] struct {
-	memory       *Memory
-	name         string
-	offset       int
-	valueOffset  int
-	errorOffset  int
+	memory      *Memory
+	name        string
+	offset      int
+	valueOffset int
+	errorOffset int
 }
 
 // NewLazy creates a new lazy container in shared memory (initially not computed).
@@ -69,8 +69,8 @@ func NewLazy[T Numeric](memory *Memory, name string) (*Lazy[T], error) {
 
 	// Initialize header
 	binary.LittleEndian.PutUint32(data[offset+LazyStateOffset:offset+LazyStateOffset+U32Size], LazyStateNotComputed) // state
-	binary.LittleEndian.PutUint32(data[offset+LazyComputeCountOffset:offset+LazyComputeCountOffset+U32Size], 0)                   // compute_count
-	binary.LittleEndian.PutUint64(data[offset+LazyCompletionTimeOffset:offset+LazyCompletionTimeOffset+U64Size], 0)                  // completion_time
+	binary.LittleEndian.PutUint32(data[offset+LazyComputeCountOffset:offset+LazyComputeCountOffset+U32Size], 0)      // compute_count
+	binary.LittleEndian.PutUint64(data[offset+LazyCompletionTimeOffset:offset+LazyCompletionTimeOffset+U64Size], 0)  // completion_time
 
 	// Zero the value and error_msg
 	valueOffset := offset + LazyHeaderFixedSize
@@ -112,7 +112,7 @@ func NewLazyWithInitialValue[T Numeric](memory *Memory, name string, value T) (*
 
 	// Initialize header as computed
 	binary.LittleEndian.PutUint32(data[offset+LazyStateOffset:offset+LazyStateOffset+U32Size], LazyStateComputed) // state
-	binary.LittleEndian.PutUint32(data[offset+LazyComputeCountOffset:offset+LazyComputeCountOffset+U32Size], 1)               // compute_count
+	binary.LittleEndian.PutUint32(data[offset+LazyComputeCountOffset:offset+LazyComputeCountOffset+U32Size], 1)   // compute_count
 	binary.LittleEndian.PutUint64(data[offset+LazyCompletionTimeOffset:offset+LazyCompletionTimeOffset+U64Size], uint64(time.Now().UnixNano()))
 
 	// Set the value

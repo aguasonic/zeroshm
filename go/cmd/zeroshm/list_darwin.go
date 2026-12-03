@@ -93,4 +93,3 @@ func checkZeroSHM(name string) bool {
 	header := mem.TableHeaderInfo()
 	return header.Magic == zeroshm.TableMagic
 }
-

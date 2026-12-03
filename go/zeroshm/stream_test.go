@@ -735,7 +735,7 @@ func TestStreamConcurrentProducers(t *testing.T) {
 	for p := int32(0); p < 4; p++ {
 		go func(id int32) {
 			for i := int32(0); i < 50; i++ {
-				for !s.Emit(id*1000+i) {
+				for !s.Emit(id*1000 + i) {
 					// Buffer full, wait and retry
 					time.Sleep(time.Microsecond)
 				}

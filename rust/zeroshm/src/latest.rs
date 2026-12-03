@@ -33,8 +33,8 @@ use crate::error::{Result, ZeroShmError};
 use crate::layout::SECTION_ALIGN;
 use crate::memory::Memory;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 /// Size of the Latest header in bytes.
@@ -270,7 +270,9 @@ impl<T: Pod> Latest<T> {
 
     /// Return a mutable pointer to the atomic version in shared memory.
     unsafe fn version_ptr_mut(&self) -> *mut AtomicU64 {
-        self.memory.at_mut(self.version_offset()).cast::<AtomicU64>()
+        self.memory
+            .at_mut(self.version_offset())
+            .cast::<AtomicU64>()
     }
 
     /// Return a pointer to the value in shared memory.
@@ -324,11 +326,7 @@ impl<T: Pod> Latest<T> {
             // Zero-initialize padding (between value and version)
             let padding_start = offset + LATEST_HEADER_SIZE + elem_size;
             let padding_end = offset + LATEST_HEADER_SIZE + aligned_size;
-            std::ptr::write_bytes(
-                memory.at_mut(padding_start),
-                0,
-                padding_end - padding_start,
-            );
+            std::ptr::write_bytes(memory.at_mut(padding_start), 0, padding_end - padding_start);
 
             // Initialize mutex and condvar with PTHREAD_PROCESS_SHARED
             let mutex_offset = mutex_offset_at(offset, elem_size);
@@ -348,8 +346,10 @@ impl<T: Pod> Latest<T> {
                 elem_size,
             );
             // Initialize version to 1
-            (*base.add(LATEST_HEADER_SIZE + aligned_size).cast::<AtomicU64>())
-                .store(1, Ordering::Release);
+            (*base
+                .add(LATEST_HEADER_SIZE + aligned_size)
+                .cast::<AtomicU64>())
+            .store(1, Ordering::Release);
             condvar.unlock()?;
         }
 
@@ -383,7 +383,7 @@ impl<T: Pod> Latest<T> {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "latest '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -451,7 +451,11 @@ impl<T: Pod> Latest<T> {
 
             // Read value (safe under mutex)
             let mut value: T = std::mem::zeroed();
-            std::ptr::copy(self.value_ptr(), &mut value as *mut T as *mut u8, self.elem_size);
+            std::ptr::copy(
+                self.value_ptr(),
+                &mut value as *mut T as *mut u8,
+                self.elem_size,
+            );
 
             self.condvar.unlock().expect("mutex unlock failed");
 
@@ -509,7 +513,11 @@ impl<T: Pod> Latest<T> {
                 if version > last_version {
                     // Read value
                     let mut value: T = std::mem::zeroed();
-                    std::ptr::copy(self.value_ptr(), &mut value as *mut T as *mut u8, self.elem_size);
+                    std::ptr::copy(
+                        self.value_ptr(),
+                        &mut value as *mut T as *mut u8,
+                        self.elem_size,
+                    );
                     self.condvar.unlock().expect("mutex unlock failed");
                     return (value, version, true);
                 }
@@ -528,7 +536,11 @@ impl<T: Pod> Latest<T> {
                     // Timeout -- return current value and version
                     let version = (*self.version_ptr()).load(Ordering::Acquire);
                     let mut value: T = std::mem::zeroed();
-                    std::ptr::copy(self.value_ptr(), &mut value as *mut T as *mut u8, self.elem_size);
+                    std::ptr::copy(
+                        self.value_ptr(),
+                        &mut value as *mut T as *mut u8,
+                        self.elem_size,
+                    );
                     self.condvar.unlock().expect("mutex unlock failed");
                     return (value, version, false);
                 }
@@ -562,7 +574,10 @@ const _: () = assert!(
 );
 
 // Compile-time validation: version field must be 8-aligned for atomic u64.
-const _: () = assert!(VERSION_ALIGN == 8, "version field must be 8-aligned for atomic u64");
+const _: () = assert!(
+    VERSION_ALIGN == 8,
+    "version field must be 8-aligned for atomic u64"
+);
 const _: () = assert!(
     version_offset_at(0, 4) % 8 == 0,
     "version offset must be 8-aligned (elem_size=4)"
@@ -665,12 +680,9 @@ mod tests {
             let (value, version) = latest.get();
 
             assert_eq!(
-                value,
-                i as i32,
+                value, i as i32,
                 "iteration {}: expected value {}, got {}",
-                i,
-                i,
-                value
+                i, i, value
             );
             assert_eq!(
                 version,
@@ -879,15 +891,7 @@ mod tests {
     #[test]
     fn test_alignment() {
         // Verify align_up function
-        let tests = vec![
-            (1, 8),
-            (3, 8),
-            (7, 8),
-            (8, 8),
-            (9, 16),
-            (15, 16),
-            (16, 16),
-        ];
+        let tests = vec![(1, 8), (3, 8), (7, 8), (8, 8), (9, 16), (15, 16), (16, 16)];
 
         for (size, expected) in tests {
             let aligned = align_up(size, SECTION_ALIGN);
@@ -1026,13 +1030,28 @@ mod tests {
     fn test_version_method() {
         let (memory, latest) = setup_test("version", 0i32);
 
-        assert_eq!(latest.version(), 1, "expected initial version 1, got {}", latest.version());
+        assert_eq!(
+            latest.version(),
+            1,
+            "expected initial version 1, got {}",
+            latest.version()
+        );
 
         latest.set(1);
-        assert_eq!(latest.version(), 2, "expected version 2, got {}", latest.version());
+        assert_eq!(
+            latest.version(),
+            2,
+            "expected version 2, got {}",
+            latest.version()
+        );
 
         latest.set(2);
-        assert_eq!(latest.version(), 3, "expected version 3, got {}", latest.version());
+        assert_eq!(
+            latest.version(),
+            3,
+            "expected version 3, got {}",
+            latest.version()
+        );
 
         cleanup(&memory);
     }
@@ -1046,7 +1065,12 @@ mod tests {
             "expected GPSFix size 32 bytes, got {}",
             std::mem::size_of::<GPSFix>()
         );
-        assert_eq!(GPSFix::SIZE, 32, "expected GPSFix::SIZE 32, got {}", GPSFix::SIZE);
+        assert_eq!(
+            GPSFix::SIZE,
+            32,
+            "expected GPSFix::SIZE 32, got {}",
+            GPSFix::SIZE
+        );
     }
 
     // Additional: Zero-size type rejection
@@ -1065,9 +1089,9 @@ mod tests {
         cleanup(&memory);
     }
 
-    // 
+    //
     // Latest layout tests (unified binary format with pthread mutex + condvar)
-    // 
+    //
 
     // TestLatestPthreadSizes verifies pthread structure sizes and alignments.
     #[test]
@@ -1077,11 +1101,22 @@ mod tests {
         let cond_size = std::mem::size_of::<libc::pthread_cond_t>();
         let cond_align = std::mem::align_of::<libc::pthread_cond_t>();
 
-        println!("pthread_mutex_t: size={}, align={}", mutex_size, mutex_align);
+        println!(
+            "pthread_mutex_t: size={}, align={}",
+            mutex_size, mutex_align
+        );
         println!("pthread_cond_t: size={}, align={}", cond_size, cond_align);
 
-        assert!(mutex_align <= 8, "pthread_mutex_t alignment {} exceeds 8-byte guarantee", mutex_align);
-        assert!(cond_align <= 8, "pthread_cond_t alignment {} exceeds 8-byte guarantee", cond_align);
+        assert!(
+            mutex_align <= 8,
+            "pthread_mutex_t alignment {} exceeds 8-byte guarantee",
+            mutex_align
+        );
+        assert!(
+            cond_align <= 8,
+            "pthread_cond_t alignment {} exceeds 8-byte guarantee",
+            cond_align
+        );
     }
 
     // TestLatestLayoutElemSize4 verifies layout for elem_size=4.
@@ -1093,15 +1128,37 @@ mod tests {
         let mutex_off = mutex_offset_at(0, elem_size);
         let cond_off = cond_offset_at(0, elem_size);
 
-        println!("Latest layout (elem_size={}): total={}, version={}, mutex={}, cond={}",
-            elem_size, total, ver_off, mutex_off, cond_off);
+        println!(
+            "Latest layout (elem_size={}): total={}, version={}, mutex={}, cond={}",
+            elem_size, total, ver_off, mutex_off, cond_off
+        );
 
-        assert_eq!(ver_off % 8, 0, "version offset {} is not 8-aligned", ver_off);
-        assert!(ver_off < mutex_off, "version offset {} should be < mutex offset {}", ver_off, mutex_off);
-        assert!(mutex_off < cond_off, "mutex offset {} should be < cond offset {}", mutex_off, cond_off);
-        assert_eq!(total, cond_off + std::mem::size_of::<libc::pthread_cond_t>(),
+        assert_eq!(
+            ver_off % 8,
+            0,
+            "version offset {} is not 8-aligned",
+            ver_off
+        );
+        assert!(
+            ver_off < mutex_off,
+            "version offset {} should be < mutex offset {}",
+            ver_off,
+            mutex_off
+        );
+        assert!(
+            mutex_off < cond_off,
+            "mutex offset {} should be < cond offset {}",
+            mutex_off,
+            cond_off
+        );
+        assert_eq!(
+            total,
+            cond_off + std::mem::size_of::<libc::pthread_cond_t>(),
             "total size {} should equal cond offset {} + cond size {}",
-            total, cond_off, std::mem::size_of::<libc::pthread_cond_t>());
+            total,
+            cond_off,
+            std::mem::size_of::<libc::pthread_cond_t>()
+        );
     }
 
     // TestLatestLayoutElemSize8 verifies layout for elem_size=8.
@@ -1113,15 +1170,37 @@ mod tests {
         let mutex_off = mutex_offset_at(0, elem_size);
         let cond_off = cond_offset_at(0, elem_size);
 
-        println!("Latest layout (elem_size={}): total={}, version={}, mutex={}, cond={}",
-            elem_size, total, ver_off, mutex_off, cond_off);
+        println!(
+            "Latest layout (elem_size={}): total={}, version={}, mutex={}, cond={}",
+            elem_size, total, ver_off, mutex_off, cond_off
+        );
 
-        assert_eq!(ver_off % 8, 0, "version offset {} is not 8-aligned", ver_off);
-        assert!(ver_off < mutex_off, "version offset {} should be < mutex offset {}", ver_off, mutex_off);
-        assert!(mutex_off < cond_off, "mutex offset {} should be < cond offset {}", mutex_off, cond_off);
-        assert_eq!(total, cond_off + std::mem::size_of::<libc::pthread_cond_t>(),
+        assert_eq!(
+            ver_off % 8,
+            0,
+            "version offset {} is not 8-aligned",
+            ver_off
+        );
+        assert!(
+            ver_off < mutex_off,
+            "version offset {} should be < mutex offset {}",
+            ver_off,
+            mutex_off
+        );
+        assert!(
+            mutex_off < cond_off,
+            "mutex offset {} should be < cond offset {}",
+            mutex_off,
+            cond_off
+        );
+        assert_eq!(
+            total,
+            cond_off + std::mem::size_of::<libc::pthread_cond_t>(),
             "total size {} should equal cond offset {} + cond size {}",
-            total, cond_off, std::mem::size_of::<libc::pthread_cond_t>());
+            total,
+            cond_off,
+            std::mem::size_of::<libc::pthread_cond_t>()
+        );
     }
 
     // TestLatestLayoutElemSize16 verifies layout for elem_size=16.
@@ -1133,15 +1212,37 @@ mod tests {
         let mutex_off = mutex_offset_at(0, elem_size);
         let cond_off = cond_offset_at(0, elem_size);
 
-        println!("Latest layout (elem_size={}): total={}, version={}, mutex={}, cond={}",
-            elem_size, total, ver_off, mutex_off, cond_off);
+        println!(
+            "Latest layout (elem_size={}): total={}, version={}, mutex={}, cond={}",
+            elem_size, total, ver_off, mutex_off, cond_off
+        );
 
-        assert_eq!(ver_off % 8, 0, "version offset {} is not 8-aligned", ver_off);
-        assert!(ver_off < mutex_off, "version offset {} should be < mutex offset {}", ver_off, mutex_off);
-        assert!(mutex_off < cond_off, "mutex offset {} should be < cond offset {}", mutex_off, cond_off);
-        assert_eq!(total, cond_off + std::mem::size_of::<libc::pthread_cond_t>(),
+        assert_eq!(
+            ver_off % 8,
+            0,
+            "version offset {} is not 8-aligned",
+            ver_off
+        );
+        assert!(
+            ver_off < mutex_off,
+            "version offset {} should be < mutex offset {}",
+            ver_off,
+            mutex_off
+        );
+        assert!(
+            mutex_off < cond_off,
+            "mutex offset {} should be < cond offset {}",
+            mutex_off,
+            cond_off
+        );
+        assert_eq!(
+            total,
+            cond_off + std::mem::size_of::<libc::pthread_cond_t>(),
             "total size {} should equal cond offset {} + cond size {}",
-            total, cond_off, std::mem::size_of::<libc::pthread_cond_t>());
+            total,
+            cond_off,
+            std::mem::size_of::<libc::pthread_cond_t>()
+        );
     }
 
     // TestLatestDestroy verifies that destroy() cleans up the mutex and condvar without panicking.
@@ -1169,10 +1270,14 @@ mod tests {
         let mutex_align = std::mem::align_of::<libc::pthread_mutex_t>();
         let cond_size = std::mem::size_of::<libc::pthread_cond_t>();
         let cond_align = std::mem::align_of::<libc::pthread_cond_t>();
-        println!("pthread_mutex_t: size={}, align={}", mutex_size, mutex_align);
+        println!(
+            "pthread_mutex_t: size={}, align={}",
+            mutex_size, mutex_align
+        );
         println!("pthread_cond_t: size={}, align={}", cond_size, cond_align);
         for elem_size in [4usize, 8, 16] {
-            println!("elem_size={}: total={}, version={}, mutex={}, cond={}",
+            println!(
+                "elem_size={}: total={}, version={}, mutex={}, cond={}",
                 elem_size,
                 Latest::<u8>::total_size(elem_size),
                 version_offset_at(0, elem_size),
@@ -1183,9 +1288,9 @@ mod tests {
         println!("=== End Rust Summary ===\n");
     }
 
-    // 
+    //
     // Performance Validation Tests (Step 6)
-    // 
+    //
 
     // TestLatestZeroCpuWhileBlocked verifies that blocked readers consume ~0% CPU.
     #[test]
@@ -1199,7 +1304,9 @@ mod tests {
         let latest = Arc::new(latest);
 
         const NUM_READERS: usize = 8;
-        let reader_done = (0..NUM_READERS).map(|_| Arc::new(std::sync::atomic::AtomicBool::new(false))).collect::<Vec<_>>();
+        let reader_done = (0..NUM_READERS)
+            .map(|_| Arc::new(std::sync::atomic::AtomicBool::new(false)))
+            .collect::<Vec<_>>();
         let mut handles = Vec::new();
         let (_, last_version) = latest.get();
 
@@ -1226,20 +1333,29 @@ mod tests {
             }
 
             let mut usage_before: libc::rusage = unsafe { std::mem::zeroed() };
-            unsafe { getrusage(libc::RUSAGE_SELF, &mut usage_before); }
+            unsafe {
+                getrusage(libc::RUSAGE_SELF, &mut usage_before);
+            }
 
             // Wait 2 seconds with readers blocked
             thread::sleep(Duration::from_secs(2));
 
             let mut usage_after: libc::rusage = unsafe { std::mem::zeroed() };
-            unsafe { getrusage(libc::RUSAGE_SELF, &mut usage_after); }
+            unsafe {
+                getrusage(libc::RUSAGE_SELF, &mut usage_after);
+            }
 
-            let cpu_user_before = usage_before.ru_utime.tv_sec as f64 + usage_before.ru_utime.tv_usec as f64 / 1e6;
-            let cpu_user_after = usage_after.ru_utime.tv_sec as f64 + usage_after.ru_utime.tv_usec as f64 / 1e6;
-            let cpu_system_before = usage_before.ru_stime.tv_sec as f64 + usage_before.ru_stime.tv_usec as f64 / 1e6;
-            let cpu_system_after = usage_after.ru_stime.tv_sec as f64 + usage_after.ru_stime.tv_usec as f64 / 1e6;
+            let cpu_user_before =
+                usage_before.ru_utime.tv_sec as f64 + usage_before.ru_utime.tv_usec as f64 / 1e6;
+            let cpu_user_after =
+                usage_after.ru_utime.tv_sec as f64 + usage_after.ru_utime.tv_usec as f64 / 1e6;
+            let cpu_system_before =
+                usage_before.ru_stime.tv_sec as f64 + usage_before.ru_stime.tv_usec as f64 / 1e6;
+            let cpu_system_after =
+                usage_after.ru_stime.tv_sec as f64 + usage_after.ru_stime.tv_usec as f64 / 1e6;
 
-            let cpu_time_consumed = (cpu_user_after - cpu_user_before) + (cpu_system_after - cpu_system_before);
+            let cpu_time_consumed =
+                (cpu_user_after - cpu_user_before) + (cpu_system_after - cpu_system_before);
             let wall_time = 2.0;
             let cpu_percent = (cpu_time_consumed / wall_time) * 100.0;
 
@@ -1280,7 +1396,11 @@ mod tests {
 
         // Verify all readers woke up
         for (i, done) in reader_done.iter().enumerate() {
-            assert!(done.load(std::sync::atomic::Ordering::SeqCst), "Reader {} did not wake up", i);
+            assert!(
+                done.load(std::sync::atomic::Ordering::SeqCst),
+                "Reader {} did not wake up",
+                i
+            );
         }
 
         println!("  All readers woke up successfully");
@@ -1361,8 +1481,16 @@ mod tests {
         println!("  Max:     {:.3} ms", max_lat);
 
         // Checkpoint: average latency < 1ms, p99 < 10ms
-        assert!(avg < 1.0, "Average latency is too high: {} ms (expected < 1.0 ms)", avg);
-        assert!(p99 < 10.0, "P99 latency is too high: {} ms (expected < 10.0 ms)", p99);
+        assert!(
+            avg < 1.0,
+            "Average latency is too high: {} ms (expected < 1.0 ms)",
+            avg
+        );
+        assert!(
+            p99 < 10.0,
+            "P99 latency is too high: {} ms (expected < 10.0 ms)",
+            p99
+        );
 
         cleanup(&memory);
     }
@@ -1383,12 +1511,15 @@ mod tests {
         const WRITE_INTERVAL: Duration = Duration::from_millis(1);
 
         let writer_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let expected_versions: Vec<Arc<std::sync::atomic::AtomicU64>> =
-            (0..NUM_READERS).map(|_| Arc::new(std::sync::atomic::AtomicU64::new(0))).collect();
-        let total_reads: Vec<Arc<std::sync::atomic::AtomicU64>> =
-            (0..NUM_READERS).map(|_| Arc::new(std::sync::atomic::AtomicU64::new(0))).collect();
-        let missed_updates: Vec<Arc<std::sync::atomic::AtomicU64>> =
-            (0..NUM_READERS).map(|_| Arc::new(std::sync::atomic::AtomicU64::new(0))).collect();
+        let expected_versions: Vec<Arc<std::sync::atomic::AtomicU64>> = (0..NUM_READERS)
+            .map(|_| Arc::new(std::sync::atomic::AtomicU64::new(0)))
+            .collect();
+        let total_reads: Vec<Arc<std::sync::atomic::AtomicU64>> = (0..NUM_READERS)
+            .map(|_| Arc::new(std::sync::atomic::AtomicU64::new(0)))
+            .collect();
+        let missed_updates: Vec<Arc<std::sync::atomic::AtomicU64>> = (0..NUM_READERS)
+            .map(|_| Arc::new(std::sync::atomic::AtomicU64::new(0)))
+            .collect();
 
         let mut handles = Vec::new();
 
@@ -1405,10 +1536,12 @@ mod tests {
                 expected_versions.store(last_version, std::sync::atomic::Ordering::SeqCst);
 
                 while !writer_stop.load(std::sync::atomic::Ordering::SeqCst) {
-                    let (value, version, changed) = latest.wait_for_change(last_version, Duration::from_millis(100));
+                    let (value, version, changed) =
+                        latest.wait_for_change(last_version, Duration::from_millis(100));
 
                     if changed {
-                        let expected = expected_versions.load(std::sync::atomic::Ordering::SeqCst) + 1;
+                        let expected =
+                            expected_versions.load(std::sync::atomic::Ordering::SeqCst) + 1;
                         if version != expected {
                             let missed = version - expected;
                             missed_updates.fetch_add(missed, std::sync::atomic::Ordering::SeqCst);
@@ -1451,7 +1584,10 @@ mod tests {
         println!("Throughput Test Results:");
         println!("  Duration: {:?})", DURATION);
         println!("  Total writes: {}", total_writes);
-        println!("  Writer rate: {:.0} writes/sec", total_writes as f64 / DURATION.as_secs_f64());
+        println!(
+            "  Writer rate: {:.0} writes/sec",
+            total_writes as f64 / DURATION.as_secs_f64()
+        );
 
         let mut total_all_reads: u64 = 0;
         let mut total_missed: u64 = 0;
@@ -1462,7 +1598,10 @@ mod tests {
             total_missed += missed;
 
             let read_rate = reads as f64 / DURATION.as_secs_f64();
-            println!("  Reader {}: {} reads ({:.0} reads/sec), {} missed", i, reads, read_rate, missed);
+            println!(
+                "  Reader {}: {} reads ({:.0} reads/sec), {} missed",
+                i, reads, read_rate, missed
+            );
         }
 
         println!("  Total reads (all readers): {}", total_all_reads);
@@ -1479,7 +1618,9 @@ mod tests {
             assert!(
                 reads >= min_expected,
                 "Reader {} read too few: {} (expected >= {})",
-                i, reads, min_expected
+                i,
+                reads,
+                min_expected
             );
         }
 

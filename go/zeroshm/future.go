@@ -40,11 +40,11 @@ var FutureAlreadySet = errors.New("future is already set")
 //   - value: T
 //   - error_msg: [256]byte
 type Future[T Numeric] struct {
-	memory       *Memory
-	name         string
-	offset       int
-	valueOffset  int
-	errorOffset  int
+	memory      *Memory
+	name        string
+	offset      int
+	valueOffset int
+	errorOffset int
 }
 
 // NewFuture creates a new future in shared memory.
@@ -70,9 +70,9 @@ func NewFuture[T Numeric](memory *Memory, name string) (*Future[T], error) {
 	data := memory.data
 
 	// Initialize header
-	binary.LittleEndian.PutUint32(data[offset+FutureStateOffset:offset+FutureStateOffset+U32Size], FutureStatePending) // state
-	binary.LittleEndian.PutUint32(data[offset+FutureWaitersOffset:offset+FutureWaitersOffset+U32Size], 0)                // waiters
-	binary.LittleEndian.PutUint64(data[offset+FutureCompletionTimeOffset:offset+FutureCompletionTimeOffset+U64Size], 0)               // completion_time
+	binary.LittleEndian.PutUint32(data[offset+FutureStateOffset:offset+FutureStateOffset+U32Size], FutureStatePending)  // state
+	binary.LittleEndian.PutUint32(data[offset+FutureWaitersOffset:offset+FutureWaitersOffset+U32Size], 0)               // waiters
+	binary.LittleEndian.PutUint64(data[offset+FutureCompletionTimeOffset:offset+FutureCompletionTimeOffset+U64Size], 0) // completion_time
 
 	// Zero the value and error_msg
 	valueOffset := offset + FutureHeaderFixedSize

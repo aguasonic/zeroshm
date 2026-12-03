@@ -1,8 +1,9 @@
 // Test Go <-> C++ interoperability for ZeroSHM table with long names and hash verification
 //
 // Usage:
-//   test_go_interop write <shm_name>  -- create shared memory, add entries with long names
-//   test_go_interop read <shm_name>   -- open shared memory, verify entries and hashes
+//
+//	test_go_interop write <shm_name>  -- create shared memory, add entries with long names
+//	test_go_interop read <shm_name>   -- open shared memory, verify entries and hashes
 package main
 
 import (
@@ -93,10 +94,10 @@ func readEntries(mem *zeroshm.Memory, shmName string) {
 		fmt.Printf("Go reader: Found '%s...' (offset=%d, size=%d)\n", name[:10], entry.Offset, entry.Size)
 	}
 
-	check(name50, 108) // Array header (8) + capacity (100)
-	check(name100, 208) // Array header (8) + capacity (200)
-	check(name200, 308) // Array header (8) + capacity (300)
-	check(name254, 408) // Array header (8) + capacity (400)
+	check(name50, 108)       // Array header (8) + capacity (100)
+	check(name100, 208)      // Array header (8) + capacity (200)
+	check(name200, 308)      // Array header (8) + capacity (300)
+	check(name254, 408)      // Array header (8) + capacity (400)
 	check("short_name", 508) // Array header (8) + capacity (500)
 
 	// Verify hash values match using public table introspection API

@@ -23,10 +23,12 @@
 //! 4. Otherwise: spin-wait until `generation` changes
 
 use crate::error::{Result, ZeroShmError};
-use crate::layout::{BARRIER_GENERATION_OFFSET, BARRIER_NUM_PARTICIPANTS_OFFSET, BARRIER_PADDING_OFFSET};
+use crate::layout::{
+    BARRIER_GENERATION_OFFSET, BARRIER_NUM_PARTICIPANTS_OFFSET, BARRIER_PADDING_OFFSET,
+};
 use crate::memory::Memory;
-use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -91,7 +93,10 @@ impl Barrier {
                 .as_ref()
                 .unwrap()
                 .store(0, Ordering::Relaxed);
-            std::ptr::write(base.add(BARRIER_NUM_PARTICIPANTS_OFFSET).cast::<i32>(), num_participants);
+            std::ptr::write(
+                base.add(BARRIER_NUM_PARTICIPANTS_OFFSET).cast::<i32>(),
+                num_participants,
+            );
             std::ptr::write(base.add(BARRIER_PADDING_OFFSET).cast::<i32>(), 0);
         }
 
@@ -115,7 +120,7 @@ impl Barrier {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "barrier '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -144,7 +149,13 @@ impl Barrier {
     /// for the next cycle.
     pub fn wait(&self) -> Result<()> {
         // Get atomic pointers to the barrier fields
-        let arrived = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let arrived = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         let generation = unsafe {
             self.memory
                 .at(self.offset + 4)
@@ -189,7 +200,13 @@ impl Barrier {
     pub fn wait_timeout(&self, timeout: Duration) -> Result<bool> {
         let deadline = std::time::Instant::now() + timeout;
 
-        let arrived = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let arrived = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         let generation = unsafe {
             self.memory
                 .at(self.offset + 4)
@@ -233,7 +250,13 @@ impl Barrier {
 
     /// Get the number of processes currently waiting at the barrier.
     pub fn arrived(&self) -> i32 {
-        let arrived = unsafe { self.memory.at(self.offset).cast::<AtomicI32>().as_ref().unwrap() };
+        let arrived = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicI32>()
+                .as_ref()
+                .unwrap()
+        };
         arrived.load(Ordering::Acquire)
     }
 
@@ -275,8 +298,8 @@ impl Barrier {
 mod tests {
     use super::*;
     use crate::memory::Memory;
-    use std::sync::Arc;
     use crate::platform;
+    use std::sync::Arc;
     use std::thread;
 
     fn setup_memory(suffix: &str) -> (Memory, String) {
@@ -438,4 +461,3 @@ mod tests {
         cleanup_memory(&mem, &name);
     }
 }
-

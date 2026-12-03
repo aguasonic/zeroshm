@@ -566,4 +566,3 @@ func cmdCleanup(shmName string) error {
 	fmt.Printf("Go: Cleaned up %s\n", shm)
 	return nil
 }
-

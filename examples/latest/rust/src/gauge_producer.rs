@@ -52,10 +52,7 @@ fn main() {
     sleep(Duration::from_secs(3));
 
     // Update the gauge NUM_UPDATES times with 1-second intervals
-    println!(
-        "Starting {} updates at 1-second intervals...",
-        NUM_UPDATES
-    );
+    println!("Starting {} updates at 1-second intervals...", NUM_UPDATES);
     for i in 1..=NUM_UPDATES {
         let value = (i as f64) * 1.5; // 1.5, 3.0, 4.5, ..., 15.0
         gauge.set(value);

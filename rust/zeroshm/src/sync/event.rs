@@ -26,8 +26,8 @@ use crate::error::{Result, ZeroShmError};
 use crate::layout::{EVENT_MODE_OFFSET, EVENT_WAITING_OFFSET};
 use crate::memory::Memory;
 use crate::sync::semaphore::Semaphore;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -89,10 +89,7 @@ impl Event {
         unsafe {
             let base = memory.at_mut(offset);
             (*base.cast::<AtomicU32>()).store(0, Ordering::Relaxed);
-            std::ptr::write(
-                base.add(EVENT_MODE_OFFSET).cast::<u32>(),
-                mode as u32,
-            );
+            std::ptr::write(base.add(EVENT_MODE_OFFSET).cast::<u32>(), mode as u32);
             base.add(EVENT_WAITING_OFFSET)
                 .cast::<AtomicU32>()
                 .as_ref()
@@ -123,7 +120,7 @@ impl Event {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "event '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -150,8 +147,13 @@ impl Event {
     /// - AutoReset: Wakes one waiting thread (semaphore acts as the event)
     /// - ManualReset: Sets signaled flag, stays signaled until reset()
     pub fn signal(&self) -> Result<()> {
-        let signaled =
-            unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+        let signaled = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+        };
         signaled.store(1, Ordering::Release);
 
         if !self.is_manual_reset() {
@@ -169,12 +171,22 @@ impl Event {
     /// event stays signaled until reset() is called.
     pub fn wait(&self) -> Result<()> {
         if self.is_manual_reset() {
-            let waiting =
-                unsafe { self.memory.at(self.offset + 8).cast::<AtomicU32>().as_ref().unwrap() };
+            let waiting = unsafe {
+                self.memory
+                    .at(self.offset + 8)
+                    .cast::<AtomicU32>()
+                    .as_ref()
+                    .unwrap()
+            };
             waiting.fetch_add(1, Ordering::Relaxed);
 
-            let signaled =
-                unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+            let signaled = unsafe {
+                self.memory
+                    .at(self.offset)
+                    .cast::<AtomicU32>()
+                    .as_ref()
+                    .unwrap()
+            };
 
             let mut backoff = Duration::from_micros(1);
             let max_backoff = Duration::from_millis(1);
@@ -190,8 +202,13 @@ impl Event {
         } else {
             // AutoReset: acquire semaphore, then clear signaled flag
             self.sem.acquire()?;
-            let signaled =
-                unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+            let signaled = unsafe {
+                self.memory
+                    .at(self.offset)
+                    .cast::<AtomicU32>()
+                    .as_ref()
+                    .unwrap()
+            };
             signaled.store(0, Ordering::Release);
         }
 
@@ -205,12 +222,22 @@ impl Event {
         let deadline = std::time::Instant::now() + timeout;
 
         if self.is_manual_reset() {
-            let waiting =
-                unsafe { self.memory.at(self.offset + 8).cast::<AtomicU32>().as_ref().unwrap() };
+            let waiting = unsafe {
+                self.memory
+                    .at(self.offset + 8)
+                    .cast::<AtomicU32>()
+                    .as_ref()
+                    .unwrap()
+            };
             waiting.fetch_add(1, Ordering::Relaxed);
 
-            let signaled =
-                unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+            let signaled = unsafe {
+                self.memory
+                    .at(self.offset)
+                    .cast::<AtomicU32>()
+                    .as_ref()
+                    .unwrap()
+            };
 
             let mut backoff = Duration::from_micros(1);
             let max_backoff = Duration::from_millis(1);
@@ -232,8 +259,13 @@ impl Event {
         } else {
             // AutoReset: use semaphore with timeout
             if self.sem.try_acquire_timeout(timeout)? {
-                let signaled =
-                    unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+                let signaled = unsafe {
+                    self.memory
+                        .at(self.offset)
+                        .cast::<AtomicU32>()
+                        .as_ref()
+                        .unwrap()
+                };
                 signaled.store(0, Ordering::Release);
                 Ok(true)
             } else {
@@ -247,8 +279,13 @@ impl Event {
     /// Only meaningful for ManualReset events. AutoReset events
     /// reset automatically.
     pub fn reset(&self) -> Result<()> {
-        let signaled =
-            unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+        let signaled = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+        };
         signaled.store(0, Ordering::Release);
         Ok(())
     }
@@ -261,8 +298,13 @@ impl Event {
         self.signal()?;
 
         // Wait for all registered waiters to see the signal and unregister
-        let waiting =
-            unsafe { self.memory.at(self.offset + 8).cast::<AtomicU32>().as_ref().unwrap() };
+        let waiting = unsafe {
+            self.memory
+                .at(self.offset + 8)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+        };
 
         let mut backoff = Duration::from_micros(1);
         let max_backoff = Duration::from_millis(1);
@@ -279,8 +321,13 @@ impl Event {
 
     /// Check if the event is currently signaled.
     pub fn is_signaled(&self) -> bool {
-        let signaled =
-            unsafe { self.memory.at(self.offset).cast::<AtomicU32>().as_ref().unwrap() };
+        let signaled = unsafe {
+            self.memory
+                .at(self.offset)
+                .cast::<AtomicU32>()
+                .as_ref()
+                .unwrap()
+        };
         signaled.load(Ordering::Acquire) != 0
     }
 
@@ -310,8 +357,8 @@ impl Event {
 mod tests {
     use super::*;
     use crate::memory::Memory;
-    use std::sync::Arc;
     use crate::platform;
+    use std::sync::Arc;
     use std::thread;
 
     fn setup_memory(suffix: &str) -> (Memory, String) {
@@ -329,7 +376,9 @@ mod tests {
     #[test]
     fn test_event_autoreset() {
         let (mem, name) = setup_memory("autoreset");
-        let event = Arc::new(Event::new(&mem, "event", EventMode::AutoReset).expect("failed to create event"));
+        let event = Arc::new(
+            Event::new(&mem, "event", EventMode::AutoReset).expect("failed to create event"),
+        );
 
         assert!(!event.is_signaled());
 
@@ -357,7 +406,9 @@ mod tests {
     #[test]
     fn test_event_manualreset() {
         let (mem, name) = setup_memory("manualreset");
-        let event = Arc::new(Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event"));
+        let event = Arc::new(
+            Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event"),
+        );
 
         assert!(!event.is_signaled());
 
@@ -394,7 +445,9 @@ mod tests {
     #[test]
     fn test_event_pulse() {
         let (mem, name) = setup_memory("pulse");
-        let event = Arc::new(Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event"));
+        let event = Arc::new(
+            Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event"),
+        );
 
         // Spawn a thread that waits
         let event2 = Arc::clone(&event);
@@ -420,7 +473,8 @@ mod tests {
     #[test]
     fn test_event_timeout() {
         let (mem, name) = setup_memory("timeout");
-        let event = Event::new(&mem, "event", EventMode::AutoReset).expect("failed to create event");
+        let event =
+            Event::new(&mem, "event", EventMode::AutoReset).expect("failed to create event");
 
         // Wait with timeout (event is not signaled, so it will time out)
         let result = event
@@ -434,7 +488,8 @@ mod tests {
     #[test]
     fn test_event_open_persistence() {
         let (mem, name) = setup_memory("persistence");
-        let event = Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event");
+        let event =
+            Event::new(&mem, "event", EventMode::ManualReset).expect("failed to create event");
         event.signal().expect("signal failed");
         assert!(event.is_signaled());
 
@@ -475,4 +530,3 @@ mod tests {
         cleanup_memory(&mem, &name);
     }
 }
-

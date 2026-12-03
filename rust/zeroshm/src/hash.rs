@@ -50,4 +50,3 @@ mod tests {
         assert_ne!(h2, h3);
     }
 }
-

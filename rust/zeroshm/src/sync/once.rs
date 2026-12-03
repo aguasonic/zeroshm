@@ -19,8 +19,8 @@
 
 use crate::error::{Result, ZeroShmError};
 use crate::memory::Memory;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Size of the Once flag in bytes.
 pub const ONCE_HEADER_SIZE: usize = 4;
@@ -95,7 +95,7 @@ impl Once {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "once flag '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -353,4 +353,3 @@ mod tests {
         drop(memory);
     }
 }
-

@@ -31,8 +31,8 @@ use crate::error::{Result, ZeroShmError};
 use crate::memory::Memory;
 use crate::sync::mutex::Mutex;
 use crate::sync::semaphore::Semaphore;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 /// Size of the waiting counter in bytes.
@@ -55,9 +55,7 @@ pub struct Monitor {
 
 impl std::fmt::Debug for Monitor {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Monitor")
-            .field("name", &self.name)
-            .finish()
+        f.debug_struct("Monitor").field("name", &self.name).finish()
     }
 }
 
@@ -105,15 +103,11 @@ impl Monitor {
 
         // Create semaphore for condition signaling (initially 0 permits)
         // max_count=0 = unbounded, allows multiple pending signals (notify_all releases per waiter)
-        let cond_sem = Arc::new(Semaphore::new(
-            memory,
-            &format!("{}_cond", name),
-            0,
-            0,
-        )?);
+        let cond_sem = Arc::new(Semaphore::new(memory, &format!("{}_cond", name), 0, 0)?);
 
         // Create waiting counter
-        let waiting_offset = memory.allocate(&format!("{}_count", name), MONITOR_COUNTER_SIZE)? as usize;
+        let waiting_offset =
+            memory.allocate(&format!("{}_count", name), MONITOR_COUNTER_SIZE)? as usize;
         unsafe {
             (*memory.at_mut(waiting_offset).cast::<AtomicU32>()).store(0, Ordering::Relaxed);
         }
@@ -157,7 +151,7 @@ impl Monitor {
                 return Err(ZeroShmError::NotFoundError(format!(
                     "monitor counter for '{}' not found",
                     name
-                )))
+                )));
             }
         };
 
@@ -589,4 +583,3 @@ mod tests {
         cleanup_memory(&mem, &name);
     }
 }
-

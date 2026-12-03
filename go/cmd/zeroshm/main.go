@@ -587,5 +587,3 @@ func cmdOnce(args []string) error {
 
 	return nil
 }
-
-

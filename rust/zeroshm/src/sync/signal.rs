@@ -45,8 +45,8 @@ use crate::error::{Result, ZeroShmError};
 use crate::memory::Memory;
 use crate::sync::mutex::Mutex;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -145,9 +145,8 @@ impl<T: Pod> Signal<T> {
 
         // Find state entry
         let state_entry = memory.find(&state_name)?;
-        let (state_offset, state_size) = state_entry.ok_or_else(|| {
-            ZeroShmError::NotFoundError(format!("{}_state not found", name))
-        })?;
+        let (state_offset, state_size) = state_entry
+            .ok_or_else(|| ZeroShmError::NotFoundError(format!("{}_state not found", name)))?;
 
         // Validate state size
         let expected_size = Self::state_size();
@@ -323,16 +322,12 @@ mod tests {
         let sig = Signal::<i32>::new(&mem, "counter", 0).expect("create should succeed");
 
         // Use update to increment
-        let val = sig
-            .update(|v| v + 1)
-            .expect("update should succeed");
+        let val = sig.update(|v| v + 1).expect("update should succeed");
         assert_eq!(val, 1);
         assert_eq!(sig.get().expect("get"), 1);
         assert_eq!(sig.version(), 1);
 
-        let val = sig
-            .update(|v| v * 2)
-            .expect("update should succeed");
+        let val = sig.update(|v| v * 2).expect("update should succeed");
         assert_eq!(val, 2);
         assert_eq!(sig.get().expect("get"), 2);
         assert_eq!(sig.version(), 2);
@@ -405,7 +400,10 @@ mod tests {
         let elapsed = start.elapsed();
 
         assert!(!changed, "should timeout without change");
-        assert!(elapsed >= Duration::from_millis(40), "should wait at least 40ms");
+        assert!(
+            elapsed >= Duration::from_millis(40),
+            "should wait at least 40ms"
+        );
 
         cleanup_memory(&mem, &name);
     }
@@ -491,4 +489,3 @@ mod tests {
         cleanup_memory(&mem, &name);
     }
 }
-

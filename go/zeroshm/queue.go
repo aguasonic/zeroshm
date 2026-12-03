@@ -73,9 +73,9 @@ func NewQueue[T Numeric](memory *Memory, name string, capacity int) (*Queue[T], 
 	data := memory.data
 
 	// Write header
-	binary.LittleEndian.PutUint32(data[offset+QueueHeadOffset:], 0)                   // head
-	binary.LittleEndian.PutUint32(data[offset+QueueTailOffset:], 0)                 // tail
-	binary.LittleEndian.PutUint32(data[offset+QueueCapacityOffset:], uint32(capacity))  // capacity
+	binary.LittleEndian.PutUint32(data[offset+QueueHeadOffset:], 0)                    // head
+	binary.LittleEndian.PutUint32(data[offset+QueueTailOffset:], 0)                    // tail
+	binary.LittleEndian.PutUint32(data[offset+QueueCapacityOffset:], uint32(capacity)) // capacity
 	binary.LittleEndian.PutUint32(data[offset+QueueElemSizeOffset:], uint32(elemSize)) // elem_size
 
 	// Zero-initialize data area

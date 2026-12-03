@@ -1,6 +1,6 @@
-use std::time::Instant;
-use std::thread;
 use std::sync::Arc;
+use std::thread;
+use std::time::Instant;
 use zeroshm::{Memory, Stack};
 
 const STACK_CAPACITY: usize = 100000;

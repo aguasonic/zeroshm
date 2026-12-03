@@ -51,7 +51,11 @@ fn wait_until_ready(name: &str, max_retries: usize) -> Result<Memory, Box<dyn st
             }
         }
     }
-    Err(format!("shared memory '{}' not available after {} retries", name, max_retries).into())
+    Err(format!(
+        "shared memory '{}' not available after {} retries",
+        name, max_retries
+    )
+    .into())
 }
 
 fn main() {

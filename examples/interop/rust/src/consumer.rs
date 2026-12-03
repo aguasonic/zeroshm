@@ -36,7 +36,11 @@ fn main() {
             exit(1);
         }
     };
-    println!("Opened array '{}' with capacity {}.", array_name, arr.capacity());
+    println!(
+        "Opened array '{}' with capacity {}.",
+        array_name,
+        arr.capacity()
+    );
 
     // Open the event queue
     let q: Queue<i64> = match Queue::open(&mem, queue_name) {
@@ -107,4 +111,3 @@ fn main() {
 
     println!("Rust consumer done.");
 }
-

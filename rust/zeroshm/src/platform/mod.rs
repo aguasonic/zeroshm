@@ -188,8 +188,8 @@ mod tests {
         close_shm(fd, data, len).expect("close should succeed");
 
         // Create again (should unlink and recreate)
-        let (fd2, data2, len2) =
-            create_shm(name, size, libc::S_IRUSR | libc::S_IWUSR).expect("second create should succeed");
+        let (fd2, data2, len2) = create_shm(name, size, libc::S_IRUSR | libc::S_IWUSR)
+            .expect("second create should succeed");
         assert_eq!(len2, size);
         close_shm(fd2, data2, len2).expect("close should succeed");
 
@@ -201,6 +201,9 @@ mod tests {
     fn test_unlink_nonexistent() {
         // Unlinking a non-existent segment should succeed (no error)
         let result = unlink_shm("/test_step4_nonexistent_xyz");
-        assert!(result.is_ok(), "unlinking non-existent segment should not error");
+        assert!(
+            result.is_ok(),
+            "unlinking non-existent segment should not error"
+        );
     }
 }

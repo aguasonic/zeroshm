@@ -12,10 +12,11 @@
 //   - Latest: broadcasts scheduler status (idle/processing/completed)
 //
 // Architecture:
-//   Submitter --> Queue --> Workers (Semaphore-limited) --> Results Array
-//                              |
-//                              +--> Channel --> Main (verifies completion)
-//                              +--> Barrier (startup sync)
+//
+//	Submitter --> Queue --> Workers (Semaphore-limited) --> Results Array
+//	                           |
+//	                           +--> Channel --> Main (verifies completion)
+//	                           +--> Barrier (startup sync)
 //
 // All inter-component communication uses ZeroSHM structures, demonstrating
 // that they can compose into a coherent system even within a single process.

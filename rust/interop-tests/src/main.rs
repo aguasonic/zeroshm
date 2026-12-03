@@ -25,9 +25,9 @@
 //   latest_wait <shm> <name> <last_version> <timeout_ms> - Wait for change
 //   cleanup <shm>                                      - Unlink shared memory
 
-use zeroshm::{Array, Barrier, Latest, Memory, Mutex, Queue, Signal};
 use std::env;
 use std::process;
+use zeroshm::{Array, Barrier, Latest, Memory, Mutex, Queue, Signal};
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -88,10 +88,15 @@ fn cmd_array_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let capacity: usize = args[1].parse().map_err(|e| format!("Invalid capacity: {}", e))?;
+    let capacity: usize = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid capacity: {}", e))?;
     let values: Vec<f64> = args[2..]
         .iter()
-        .map(|v| v.parse().map_err(|e| format!("Invalid value '{}': {}", v, e)))
+        .map(|v| {
+            v.parse()
+                .map_err(|e| format!("Invalid value '{}': {}", v, e))
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     let shm = ensure_name(shm_name);
@@ -106,7 +111,11 @@ fn cmd_array_create(shm_name: &str, args: &[String]) -> Result<(), String> {
         array.set(i, v);
     }
 
-    println!("Rust: Created array '{}' with {} values", name, values.len());
+    println!(
+        "Rust: Created array '{}' with {} values",
+        name,
+        values.len()
+    );
     for (i, &v) in values.iter().enumerate() {
         println!("Rust: array[{}] = {}", i, v);
     }
@@ -124,13 +133,16 @@ fn cmd_array_read(shm_name: &str, args: &[String]) -> Result<(), String> {
 
     let name = ensure_name(&args[0]);
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let array: Array<f64> = Array::open(&memory, &name)
-        .map_err(|e| format!("Failed to open array: {}", e))?;
+    let array: Array<f64> =
+        Array::open(&memory, &name).map_err(|e| format!("Failed to open array: {}", e))?;
 
-    println!("Rust: Opened array '{}', capacity={}", name, array.capacity());
+    println!(
+        "Rust: Opened array '{}', capacity={}",
+        name,
+        array.capacity()
+    );
     for i in 0..array.capacity() {
         let v = array.get(i);
         println!("Rust: array[{}] = {}", i, v);
@@ -148,15 +160,17 @@ fn cmd_array_write(shm_name: &str, args: &[String]) -> Result<(), String> {
     let name = ensure_name(&args[0]);
     let values: Vec<f64> = args[1..]
         .iter()
-        .map(|v| v.parse().map_err(|e| format!("Invalid value '{}': {}", v, e)))
+        .map(|v| {
+            v.parse()
+                .map_err(|e| format!("Invalid value '{}': {}", v, e))
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let array: Array<f64> = Array::open(&memory, &name)
-        .map_err(|e| format!("Failed to open array: {}", e))?;
+    let array: Array<f64> =
+        Array::open(&memory, &name).map_err(|e| format!("Failed to open array: {}", e))?;
 
     for (i, &v) in values.iter().enumerate() {
         array.set(i, v);
@@ -173,7 +187,9 @@ fn cmd_queue_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let capacity: usize = args[1].parse().map_err(|e| format!("Invalid capacity: {}", e))?;
+    let capacity: usize = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid capacity: {}", e))?;
 
     let shm = ensure_name(shm_name);
     let _ = Memory::unlink_by_name(&shm);
@@ -183,7 +199,11 @@ fn cmd_queue_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     let queue: Queue<u32> = Queue::new(&memory, &name, capacity)
         .map_err(|e| format!("Failed to create queue: {}", e))?;
 
-    println!("Rust: Created queue '{}', capacity={}", name, queue.capacity());
+    println!(
+        "Rust: Created queue '{}', capacity={}",
+        name,
+        queue.capacity()
+    );
     drop(queue);
     // Don't unlink - the other language needs to access it
     drop(memory);
@@ -198,18 +218,22 @@ fn cmd_queue_push(shm_name: &str, args: &[String]) -> Result<(), String> {
     let name = ensure_name(&args[0]);
     let values: Vec<u32> = args[1..]
         .iter()
-        .map(|v| v.parse().map_err(|e| format!("Invalid value '{}': {}", v, e)))
+        .map(|v| {
+            v.parse()
+                .map_err(|e| format!("Invalid value '{}': {}", v, e))
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let queue: Queue<u32> = Queue::open(&memory, &name)
-        .map_err(|e| format!("Failed to open queue: {}", e))?;
+    let queue: Queue<u32> =
+        Queue::open(&memory, &name).map_err(|e| format!("Failed to open queue: {}", e))?;
 
     for &v in &values {
-        queue.push(v).map_err(|e| format!("Failed to push {}: {}", v, e))?;
+        queue
+            .push(v)
+            .map_err(|e| format!("Failed to push {}: {}", v, e))?;
     }
 
     println!("Rust: Pushed {} values to queue '{}'", values.len(), name);
@@ -224,14 +248,15 @@ fn cmd_queue_pop(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let count: usize = args[1].parse().map_err(|e| format!("Invalid count: {}", e))?;
+    let count: usize = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid count: {}", e))?;
 
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let queue: Queue<u32> = Queue::open(&memory, &name)
-        .map_err(|e| format!("Failed to open queue: {}", e))?;
+    let queue: Queue<u32> =
+        Queue::open(&memory, &name).map_err(|e| format!("Failed to open queue: {}", e))?;
 
     let mut all_ok = true;
     for _ in 0..count {
@@ -265,8 +290,7 @@ fn cmd_mutex_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     let memory = Memory::create(&shm, 1024 * 1024, 64)
         .map_err(|e| format!("Failed to create memory: {}", e))?;
 
-    let mutex = Mutex::new(&memory, &name)
-        .map_err(|e| format!("Failed to create mutex: {}", e))?;
+    let mutex = Mutex::new(&memory, &name).map_err(|e| format!("Failed to create mutex: {}", e))?;
 
     println!("Rust: Created mutex '{}'", name);
     drop(mutex);
@@ -282,11 +306,9 @@ fn cmd_mutex_lock(shm_name: &str, args: &[String]) -> Result<(), String> {
 
     let name = ensure_name(&args[0]);
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let mutex = Mutex::open(&memory, &name)
-        .map_err(|e| format!("Failed to open mutex: {}", e))?;
+    let mutex = Mutex::open(&memory, &name).map_err(|e| format!("Failed to open mutex: {}", e))?;
 
     let _guard = mutex.lock().map_err(|e| format!("Failed to lock: {}", e))?;
     println!("Rust: Locked mutex '{}'", name);
@@ -308,15 +330,16 @@ fn cmd_mutex_unlock(shm_name: &str, args: &[String]) -> Result<(), String> {
 
     let name = ensure_name(&args[0]);
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let mutex = Mutex::open(&memory, &name)
-        .map_err(|e| format!("Failed to open mutex: {}", e))?;
+    let mutex = Mutex::open(&memory, &name).map_err(|e| format!("Failed to open mutex: {}", e))?;
 
     // Try to lock and unlock (verifies cross-language unlock worked)
     let _guard = mutex.lock().map_err(|e| format!("Failed to lock: {}", e))?;
-    println!("Rust: Acquired mutex '{}' (was unlocked by other language)", name);
+    println!(
+        "Rust: Acquired mutex '{}' (was unlocked by other language)",
+        name
+    );
     drop(_guard);
     drop(mutex);
     drop(memory);
@@ -329,7 +352,9 @@ fn cmd_barrier_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let participants: i32 = args[1].parse().map_err(|e| format!("Invalid participants: {}", e))?;
+    let participants: i32 = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid participants: {}", e))?;
 
     let shm = ensure_name(shm_name);
     let _ = Memory::unlink_by_name(&shm);
@@ -339,7 +364,10 @@ fn cmd_barrier_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     let barrier = Barrier::new(&memory, &name, participants)
         .map_err(|e| format!("Failed to create barrier: {}", e))?;
 
-    println!("Rust: Created barrier '{}' with {} participants", name, participants);
+    println!(
+        "Rust: Created barrier '{}' with {} participants",
+        name, participants
+    );
     drop(barrier);
     // Don't unlink - the other language needs to access it
     drop(memory);
@@ -353,14 +381,15 @@ fn cmd_barrier_wait(shm_name: &str, args: &[String]) -> Result<(), String> {
 
     let name = ensure_name(&args[0]);
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let barrier = Barrier::open(&memory, &name)
-        .map_err(|e| format!("Failed to open barrier: {}", e))?;
+    let barrier =
+        Barrier::open(&memory, &name).map_err(|e| format!("Failed to open barrier: {}", e))?;
 
     println!("Rust: Waiting at barrier '{}'...", name);
-    barrier.wait().map_err(|e| format!("Barrier wait failed: {}", e))?;
+    barrier
+        .wait()
+        .map_err(|e| format!("Barrier wait failed: {}", e))?;
     println!("Rust: Barrier '{}' released", name);
 
     drop(barrier);
@@ -374,7 +403,9 @@ fn cmd_signal_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let initial: u64 = args[1].parse().map_err(|e| format!("Invalid initial value: {}", e))?;
+    let initial: u64 = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid initial value: {}", e))?;
 
     let shm = ensure_name(shm_name);
     let _ = Memory::unlink_by_name(&shm);
@@ -384,7 +415,10 @@ fn cmd_signal_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     let signal: Signal<u64> = Signal::new(&memory, &name, initial)
         .map_err(|e| format!("Failed to create signal: {}", e))?;
 
-    println!("Rust: Created signal '{}' with initial value {}", name, initial);
+    println!(
+        "Rust: Created signal '{}' with initial value {}",
+        name, initial
+    );
     drop(signal);
     // Don't unlink - the other language needs to access it
     drop(memory);
@@ -397,16 +431,19 @@ fn cmd_signal_set(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let value: u64 = args[1].parse().map_err(|e| format!("Invalid value: {}", e))?;
+    let value: u64 = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid value: {}", e))?;
 
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let signal: Signal<u64> = Signal::open(&memory, &name)
-        .map_err(|e| format!("Failed to open signal: {}", e))?;
+    let signal: Signal<u64> =
+        Signal::open(&memory, &name).map_err(|e| format!("Failed to open signal: {}", e))?;
 
-    signal.set(value).map_err(|e| format!("Failed to set signal: {}", e))?;
+    signal
+        .set(value)
+        .map_err(|e| format!("Failed to set signal: {}", e))?;
     println!("Rust: Set signal '{}' to value {}", name, value);
 
     drop(signal);
@@ -421,15 +458,19 @@ fn cmd_signal_get(shm_name: &str, args: &[String]) -> Result<(), String> {
 
     let name = ensure_name(&args[0]);
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let signal: Signal<u64> = Signal::open(&memory, &name)
-        .map_err(|e| format!("Failed to open signal: {}", e))?;
+    let signal: Signal<u64> =
+        Signal::open(&memory, &name).map_err(|e| format!("Failed to open signal: {}", e))?;
 
-    let value = signal.get().map_err(|e| format!("Failed to get signal: {}", e))?;
+    let value = signal
+        .get()
+        .map_err(|e| format!("Failed to get signal: {}", e))?;
     let version = signal.version();
-    println!("Rust: Signal '{}' value = {}, version = {}", name, value, version);
+    println!(
+        "Rust: Signal '{}' value = {}, version = {}",
+        name, value, version
+    );
 
     drop(signal);
     drop(memory);
@@ -442,7 +483,9 @@ fn cmd_latest_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let initial_value: u64 = args[1].parse().map_err(|e| format!("Invalid value: {}", e))?;
+    let initial_value: u64 = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid value: {}", e))?;
 
     let shm = ensure_name(shm_name);
     let _ = Memory::unlink_by_name(&shm);
@@ -452,7 +495,10 @@ fn cmd_latest_create(shm_name: &str, args: &[String]) -> Result<(), String> {
     let latest = Latest::<u64>::new(&memory, &name, initial_value)
         .map_err(|e| format!("Failed to create Latest: {}", e))?;
 
-    println!("Rust: Created Latest '{}' with value {}", name, initial_value);
+    println!(
+        "Rust: Created Latest '{}' with value {}",
+        name, initial_value
+    );
     drop(latest);
     // Don't unlink - the other language needs to read it
     drop(memory);
@@ -466,14 +512,16 @@ fn cmd_latest_get(shm_name: &str, args: &[String]) -> Result<(), String> {
 
     let name = ensure_name(&args[0]);
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let latest = Latest::<u64>::open(&memory, &name)
-        .map_err(|e| format!("Failed to open Latest: {}", e))?;
+    let latest =
+        Latest::<u64>::open(&memory, &name).map_err(|e| format!("Failed to open Latest: {}", e))?;
 
     let (value, version) = latest.get();
-    println!("Rust: Latest '{}' value = {}, version = {}", name, value, version);
+    println!(
+        "Rust: Latest '{}' value = {}, version = {}",
+        name, value, version
+    );
 
     drop(latest);
     drop(memory);
@@ -486,14 +534,15 @@ fn cmd_latest_set(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let value: u64 = args[1].parse().map_err(|e| format!("Invalid value: {}", e))?;
+    let value: u64 = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid value: {}", e))?;
 
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let latest = Latest::<u64>::open(&memory, &name)
-        .map_err(|e| format!("Failed to open Latest: {}", e))?;
+    let latest =
+        Latest::<u64>::open(&memory, &name).map_err(|e| format!("Failed to open Latest: {}", e))?;
 
     latest.set(value);
     println!("Rust: Set Latest '{}' to {}", name, value);
@@ -509,23 +558,32 @@ fn cmd_latest_wait(shm_name: &str, args: &[String]) -> Result<(), String> {
     }
 
     let name = ensure_name(&args[0]);
-    let last_version: u64 = args[1].parse().map_err(|e| format!("Invalid version: {}", e))?;
-    let timeout_ms: u64 = args[2].parse().map_err(|e| format!("Invalid timeout: {}", e))?;
+    let last_version: u64 = args[1]
+        .parse()
+        .map_err(|e| format!("Invalid version: {}", e))?;
+    let timeout_ms: u64 = args[2]
+        .parse()
+        .map_err(|e| format!("Invalid timeout: {}", e))?;
 
     let shm = ensure_name(shm_name);
-    let memory = Memory::open(&shm, 64)
-        .map_err(|e| format!("Failed to open memory: {}", e))?;
+    let memory = Memory::open(&shm, 64).map_err(|e| format!("Failed to open memory: {}", e))?;
 
-    let latest = Latest::<u64>::open(&memory, &name)
-        .map_err(|e| format!("Failed to open Latest: {}", e))?;
+    let latest =
+        Latest::<u64>::open(&memory, &name).map_err(|e| format!("Failed to open Latest: {}", e))?;
 
     let timeout = std::time::Duration::from_millis(timeout_ms);
     let (value, version, changed) = latest.wait_for_change(last_version, timeout);
 
     if changed {
-        println!("Rust: Latest '{}' changed: value = {}, version = {}", name, value, version);
+        println!(
+            "Rust: Latest '{}' changed: value = {}, version = {}",
+            name, value, version
+        );
     } else {
-        println!("Rust: Latest '{}' timeout: value = {}, version = {}", name, value, version);
+        println!(
+            "Rust: Latest '{}' timeout: value = {}, version = {}",
+            name, value, version
+        );
     }
 
     drop(latest);
@@ -539,4 +597,3 @@ fn cmd_cleanup(shm_name: &str) -> Result<(), String> {
     println!("Rust: Cleaned up {}", shm);
     Ok(())
 }
-

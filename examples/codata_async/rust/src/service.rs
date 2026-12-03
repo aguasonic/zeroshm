@@ -142,19 +142,20 @@ fn main() {
             fibonacci(30)
         });
         let elapsed = start.elapsed();
-        println!("Service: got lazy result={} (elapsed={:?})", result, elapsed);
+        println!(
+            "Service: got lazy result={} (elapsed={:?})",
+            result, elapsed
+        );
     });
 
     // Future demo: read requests from the queue and process them
     println!("Service: waiting for computation requests...");
     for i in 0..NUM_FUTURES {
         // Read a request from the queue
-        let n = queue
-            .pop()
-            .unwrap_or_else(|e| {
-                eprintln!("Service: failed to pop request {}: {}", i, e);
-                process::exit(1);
-            });
+        let n = queue.pop().unwrap_or_else(|e| {
+            eprintln!("Service: failed to pop request {}: {}", i, e);
+            process::exit(1);
+        });
 
         println!("Service: received request {}: sum(1..{})", i, n);
 

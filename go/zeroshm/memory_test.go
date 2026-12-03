@@ -278,7 +278,7 @@ func TestMemoryIsOwnerAfterOpen(t *testing.T) {
 
 func TestMemoryReadOnly(t *testing.T) {
 	name := "/test_go_readonly"
-	size := 32 * 1024   // 32KB: table (64 entries) needs ~24KB + data space
+	size := 32 * 1024 // 32KB: table (64 entries) needs ~24KB + data space
 
 	UnlinkName(name)
 	defer UnlinkName(name)

@@ -43,9 +43,9 @@ func getProcessCPUTime() (time.Duration, error) {
 	return 0, nil
 }
 
-// 
+//
 // Zero CPU Test: Verify that blocked readers consume ~0% CPU
-// 
+//
 
 func TestLatestZeroCpuWhileBlocked(t *testing.T) {
 	if testing.Short() {
@@ -117,9 +117,9 @@ func TestLatestZeroCpuWhileBlocked(t *testing.T) {
 	fmt.Printf("  All readers woke up successfully\n")
 }
 
-// 
+//
 // Latency Test: Measure wake latency (should be < 1ms average, < 10ms p99)
-// 
+//
 
 func TestLatestWakeLatency(t *testing.T) {
 	if testing.Short() {
@@ -200,9 +200,9 @@ func TestLatestWakeLatency(t *testing.T) {
 	}
 }
 
-// 
+//
 // Throughput Test: Single writer, 8 readers, verify no missed updates
-// 
+//
 
 func TestLatestThroughputNoMissedUpdates(t *testing.T) {
 	if testing.Short() {
@@ -252,14 +252,14 @@ func TestLatestThroughputNoMissedUpdates(t *testing.T) {
 
 	// Writer goroutine: set new value every 1ms for 2 seconds
 	go func() {
-			endTime := time.Now().Add(duration)
-			for time.Now().Before(endTime) {
-				current := latest.Version()
-				latest.Set(current + 1)
-				time.Sleep(writeInterval)
-			}
-			atomic.StoreInt32(&writerStop, 1)
-		}()
+		endTime := time.Now().Add(duration)
+		for time.Now().Before(endTime) {
+			current := latest.Version()
+			latest.Set(current + 1)
+			time.Sleep(writeInterval)
+		}
+		atomic.StoreInt32(&writerStop, 1)
+	}()
 
 	// Wait for writer to finish and all readers to complete
 	wg.Wait()
