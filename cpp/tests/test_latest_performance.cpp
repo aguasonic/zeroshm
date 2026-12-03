@@ -33,9 +33,9 @@ class LatestPerformanceTest : public ::testing::Test {
    std::unique_ptr<Memory> mem;
 };
 
-// 
+//
 // Zero CPU Test: Verify that blocked readers consume ~0% CPU
-// 
+//
 
 TEST_F(LatestPerformanceTest, ZeroCpuWhileBlocked) {
    Latest<uint64_t> latest(*mem, "zero_cpu", 0);
@@ -120,9 +120,9 @@ TEST_F(LatestPerformanceTest, ZeroCpuWhileBlocked) {
        << cpu_time_consumed;
 }
 
-// 
+//
 // Latency Test: Measure wake latency (should be < 1ms average, < 10ms p99)
-// 
+//
 
 TEST_F(LatestPerformanceTest, WakeLatency) {
    Latest<uint64_t> latest(*mem, "latency", 0);
@@ -197,9 +197,9 @@ TEST_F(LatestPerformanceTest, WakeLatency) {
    EXPECT_LT(p99, 10.0) << "P99 latency is too high: " << p99 << " ms";
 }
 
-// 
+//
 // Throughput Test: Single writer, 8 readers, verify no missed updates
-// 
+//
 
 TEST_F(LatestPerformanceTest, ThroughputNoMissedUpdates) {
    Latest<uint64_t> latest(*mem, "throughput", 0);
@@ -308,9 +308,9 @@ TEST_F(LatestPerformanceTest, ThroughputNoMissedUpdates) {
    }
 }
 
-// 
+//
 // Main (required by gtest)
-// 
+//
 
 int main(int argc, char **argv) {
    ::testing::InitGoogleTest(&argc, argv);

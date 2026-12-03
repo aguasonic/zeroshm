@@ -142,7 +142,8 @@ TEST_F(MemoryTest, NonExistentMemoryThrows) {
 }
 
 TEST_F(MemoryTest, ReadOnlyOpen) {
-   size_t size = 32 * 1024;   // 32KB: table (64 entries) needs ~24KB + data space
+   size_t size =
+       32 * 1024;   // 32KB: table (64 entries) needs ~24KB + data space
 
    // Create memory and write data
    {

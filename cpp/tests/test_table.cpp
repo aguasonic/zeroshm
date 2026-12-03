@@ -10,8 +10,8 @@ class TableTest : public ::testing::Test {
  protected:
    void SetUp() override {
       // Allocate memory for testing
-      buffer_size =
-          detail::Table::calculate_size(64) + 10000;   // Extra space for allocations
+      buffer_size = detail::Table::calculate_size(64) +
+                    10000;   // Extra space for allocations
       buffer.resize(buffer_size);
       std::memset(buffer.data(), 0, buffer_size);
    }
@@ -181,8 +181,10 @@ TEST_F(TableTest, CalculateSize) {
    size_t size_64 = detail::Table::calculate_size(64);
    size_t size_128 = detail::Table::calculate_size(128);
 
-   EXPECT_EQ(size_64, sizeof(detail::Table::Header) + 64 * sizeof(detail::Table::Entry));
-   EXPECT_EQ(size_128, sizeof(detail::Table::Header) + 128 * sizeof(detail::Table::Entry));
+   EXPECT_EQ(size_64,
+             sizeof(detail::Table::Header) + 64 * sizeof(detail::Table::Entry));
+   EXPECT_EQ(size_128, sizeof(detail::Table::Header) +
+                           128 * sizeof(detail::Table::Entry));
    EXPECT_GT(size_128, size_64);
 }
 

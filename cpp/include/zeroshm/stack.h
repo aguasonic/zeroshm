@@ -31,8 +31,9 @@ template <typename T> class Stack {
 
    /// Compile-time validation: Stack::Header must be exactly 16 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == 16,
-                 "Stack::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == 16,
+       "Stack::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, top) == STACK_TOP_OFFSET,
                  "Stack::Header.top must be at STACK_TOP_OFFSET");
    static_assert(offsetof(Header, capacity) == STACK_CAPACITY_OFFSET,
@@ -139,8 +140,7 @@ template <typename T> class Stack {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 

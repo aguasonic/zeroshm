@@ -280,8 +280,8 @@ class Event {
       check_readonly();
       if (is_manual_reset()) {
          state_->waiting.fetch_add(1, std::memory_order_relaxed);
-         bool signaled = detail::spin_wait_for(
-             [this] { return is_signaled(); }, timeout);
+         bool signaled =
+             detail::spin_wait_for([this] { return is_signaled(); }, timeout);
          state_->waiting.fetch_sub(1, std::memory_order_release);
          if (signaled) {
             return std::expected<void, Error>{};

@@ -33,8 +33,9 @@ template <typename T> class Array {
 
    /// Compile-time validation: Array::Header must be exactly 8 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == EXPECTED_ARRAY_HEADER_SIZE,
-                 "Array::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == EXPECTED_ARRAY_HEADER_SIZE,
+       "Array::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, capacity) == 0,
                  "Array::Header.capacity must be at offset 0");
 
@@ -48,8 +49,7 @@ template <typename T> class Array {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 

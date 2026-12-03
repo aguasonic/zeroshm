@@ -33,8 +33,9 @@ template <typename T> class Queue {
 
    /// Compile-time validation: Queue::Header must be exactly 16 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == EXPECTED_QUEUE_HEADER_SIZE,
-                 "Queue::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == EXPECTED_QUEUE_HEADER_SIZE,
+       "Queue::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, head) == QUEUE_HEAD_OFFSET,
                  "Queue::Header.head must be at QUEUE_HEAD_OFFSET");
    static_assert(offsetof(Header, tail) == QUEUE_TAIL_OFFSET,
@@ -156,8 +157,7 @@ template <typename T> class Queue {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 
@@ -331,8 +331,9 @@ template <typename T> class Queue {
       return from_le(header_->capacity);
    }
 
-   /// Safely peek at the next element to be dequeued without modifying queue state.
-   /// Returns the front element if the queue is non-empty, or Error::QueueEmpty.
+   /// Safely peek at the next element to be dequeued without modifying queue
+   /// state. Returns the front element if the queue is non-empty, or
+   /// Error::QueueEmpty.
    ///
    /// Note: In a concurrent context, another consumer may pop the element
    /// before you act on the peeked value. This method is for inspection only.
@@ -355,7 +356,6 @@ template <typename T> class Queue {
 
       return data_[slot];
    }
-
 
    /**
     * @brief Destroy the queue and remove it from the shared memory table.

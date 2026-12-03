@@ -99,14 +99,16 @@ template <typename T> class Channel {
 
    /// Compile-time validation: Channel::Header must be exactly 32 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == 32,
-                 "Channel::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == 32,
+       "Channel::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, capacity) == CHANNEL_CAPACITY_OFFSET,
                  "Channel::Header.capacity must be at CHANNEL_CAPACITY_OFFSET");
    static_assert(offsetof(Header, senders) == CHANNEL_SENDERS_OFFSET,
                  "Channel::Header.senders must be at CHANNEL_SENDERS_OFFSET");
-   static_assert(offsetof(Header, receivers) == CHANNEL_RECEIVERS_OFFSET,
-                 "Channel::Header.receivers must be at CHANNEL_RECEIVERS_OFFSET");
+   static_assert(
+       offsetof(Header, receivers) == CHANNEL_RECEIVERS_OFFSET,
+       "Channel::Header.receivers must be at CHANNEL_RECEIVERS_OFFSET");
    static_assert(offsetof(Header, closed) == CHANNEL_CLOSED_OFFSET,
                  "Channel::Header.closed must be at CHANNEL_CLOSED_OFFSET");
    static_assert(offsetof(Header, send_seq) == CHANNEL_SEND_SEQ_OFFSET,
@@ -230,8 +232,7 @@ template <typename T> class Channel {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 
@@ -252,8 +253,9 @@ template <typename T> class Channel {
       header_->senders.fetch_add(1, std::memory_order_acq_rel);
 
       // Wait for slot to be free
-      if (!wait_while([this] { return slot_->ready.load(std::memory_order_acquire); },
-                      header_->senders)) {
+      if (!wait_while(
+              [this] { return slot_->ready.load(std::memory_order_acquire); },
+              header_->senders)) {
          return false;
       }
 
@@ -263,8 +265,11 @@ template <typename T> class Channel {
       slot_->ready.store(true, std::memory_order_release);
 
       // Wait for receiver to consume
-      if (!wait_while([this] { return !slot_->consumed.load(std::memory_order_acquire); },
-                      header_->senders)) {
+      if (!wait_while(
+              [this] {
+                 return !slot_->consumed.load(std::memory_order_acquire);
+              },
+              header_->senders)) {
          return false;
       }
 
@@ -277,8 +282,9 @@ template <typename T> class Channel {
       header_->receivers.fetch_add(1, std::memory_order_acq_rel);
 
       // Wait for data
-      if (!wait_while([this] { return !slot_->ready.load(std::memory_order_acquire); },
-                      header_->receivers)) {
+      if (!wait_while(
+              [this] { return !slot_->ready.load(std::memory_order_acquire); },
+              header_->receivers)) {
          return std::nullopt;
       }
 

@@ -20,8 +20,7 @@ int main() {
 
    // Open the existing shared memory segment
    // Retry in case the producer hasn't created it yet
-   std::cout << "Waiting for producer to create shared memory..."
-             << std::endl;
+   std::cout << "Waiting for producer to create shared memory..." << std::endl;
    zeroshm::Memory mem(shmName);
    std::cout << "Opened shared memory." << std::endl;
 
@@ -33,8 +32,8 @@ int main() {
       return 1;
    }
    zeroshm::Latest<double> gauge = *gaugeResult;
-   std::cout << "Opened Latest '" << latestName << "' (current version: "
-             << gauge.version() << ")" << std::endl;
+   std::cout << "Opened Latest '" << latestName
+             << "' (current version: " << gauge.version() << ")" << std::endl;
 
    // Read the initial value and version
    auto [initialValue, lastVersion] = gauge.get();
@@ -71,8 +70,7 @@ int main() {
       }
    }
 
-   std::cout << "Consumer received " << count << " updates. Done."
-             << std::endl;
+   std::cout << "Consumer received " << count << " updates. Done." << std::endl;
 
    return 0;
 }

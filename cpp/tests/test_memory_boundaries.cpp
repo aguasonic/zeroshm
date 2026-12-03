@@ -28,7 +28,7 @@ class MemoryBoundaryTest : public ::testing::Test {
    // Layout regression helpers (need raw memory access via friend declaration)
    template <typename T>
    static void expect_queue_section_layout(Memory &mem, const std::string &name,
-                                          size_t cap) {
+                                           size_t cap) {
       Queue<T> q(mem, name, cap);
 
       // The queue rounds the requested capacity up to a power of two
@@ -53,13 +53,14 @@ class MemoryBoundaryTest : public ::testing::Test {
          uint32_t seq;
          std::memcpy(&seq, base + offset + side_off + i * 4, 4);
          EXPECT_EQ(seq, static_cast<uint32_t>(i))
-             << "seq[" << i << "] not at spec offset for elem_size " << sizeof(T);
+             << "seq[" << i << "] not at spec offset for elem_size "
+             << sizeof(T);
       }
    }
 
    template <typename T>
    static void expect_stack_section_layout(Memory &mem, const std::string &name,
-                                          size_t cap) {
+                                           size_t cap) {
       Stack<T> s(mem, name, cap);
 
       size_t offset = 0, size = 0;

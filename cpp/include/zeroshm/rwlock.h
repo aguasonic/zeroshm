@@ -43,8 +43,9 @@ static_assert(sizeof(RWLockState) == 8,
               "RWLockState size mismatch -- binary format incompatibility");
 static_assert(offsetof(RWLockState, readers) == RWLOCK_READERS_OFFSET,
               "RWLockState.readers must be at RWLOCK_READERS_OFFSET");
-static_assert(offsetof(RWLockState, writer_active) == RWLOCK_WRITER_ACTIVE_OFFSET,
-              "RWLockState.writer_active must be at RWLOCK_WRITER_ACTIVE_OFFSET");
+static_assert(
+    offsetof(RWLockState, writer_active) == RWLOCK_WRITER_ACTIVE_OFFSET,
+    "RWLockState.writer_active must be at RWLOCK_WRITER_ACTIVE_OFFSET");
 
 /**
  * @brief Read-Write Lock for shared memory
@@ -175,9 +176,9 @@ class RWLock {
       }
    }
 
-   inline std::tuple<std::string, std::string, std::string> derive_names() const {
-      return {std::string(name_) + "_state",
-              std::string(name_) + "_rmtx",
+   inline std::tuple<std::string, std::string, std::string>
+   derive_names() const {
+      return {std::string(name_) + "_state", std::string(name_) + "_rmtx",
               std::string(name_) + "_wmtx"};
    }
 

@@ -55,12 +55,14 @@ class Latch {
 
    /// Compile-time validation: Latch::Header must be exactly 16 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == 16,
-                 "Latch::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == 16,
+       "Latch::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, count) == LATCH_COUNT_OFFSET,
                  "Latch::Header.count must be at LATCH_COUNT_OFFSET");
-   static_assert(offsetof(Header, initial_count) == LATCH_INITIAL_COUNT_OFFSET,
-                 "Latch::Header.initial_count must be at LATCH_INITIAL_COUNT_OFFSET");
+   static_assert(
+       offsetof(Header, initial_count) == LATCH_INITIAL_COUNT_OFFSET,
+       "Latch::Header.initial_count must be at LATCH_INITIAL_COUNT_OFFSET");
    static_assert(offsetof(Header, _padding) == LATCH_PADDING0_OFFSET,
                  "Latch::Header._padding[0] must be at LATCH_PADDING0_OFFSET");
    static_assert(offsetof(Header, _padding) + 4 == LATCH_PADDING1_OFFSET,

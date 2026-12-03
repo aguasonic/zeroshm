@@ -7,9 +7,9 @@
 
 using namespace zeroshm;
 
-// 
+//
 // align_up_consteval() tests
-// 
+//
 
 TEST(LayoutTest, AlignUpAlreadyAligned) {
    EXPECT_EQ(align_up_consteval(8, 8), 8);
@@ -38,9 +38,9 @@ TEST(LayoutTest, AlignUpAlignmentOfOne) {
    EXPECT_EQ(align_up_consteval(100, 1), 100);
 }
 
-// 
+//
 // Expected size constants
-// 
+//
 
 TEST(LayoutTest, ExpectedSizes) {
    EXPECT_EQ(EXPECTED_TABLE_HEADER_SIZE, 32);
@@ -50,9 +50,9 @@ TEST(LayoutTest, ExpectedSizes) {
    EXPECT_EQ(EXPECTED_ARRAY_HEADER_SIZE, 8);
 }
 
-// 
+//
 // table_total_size() tests
-// 
+//
 
 TEST(LayoutTest, TableTotalSizeZeroEntries) {
    EXPECT_EQ(table_total_size(0), 32);   // Just the header
@@ -67,9 +67,9 @@ TEST(LayoutTest, TableTotalSizeMultipleEntries) {
    EXPECT_EQ(table_total_size(100), 32 + 100 * 384);   // 38432
 }
 
-// 
+//
 // queue_total_size<T>() tests
-// 
+//
 
 TEST(LayoutTest, QueueTotalSizeChar) {
    // Header(16) + align_up(cap * 1, 8) + cap * 4 (atomic<uint32_t>)
@@ -97,9 +97,9 @@ TEST(LayoutTest, QueueTotalSizeDouble) {
    EXPECT_EQ(queue_total_size<double>(2), 40);
 }
 
-// 
+//
 // ring_total_size<T>() tests
-// 
+//
 
 TEST(LayoutTest, RingTotalSize) {
    // Header(24) + capacity
@@ -108,9 +108,9 @@ TEST(LayoutTest, RingTotalSize) {
    EXPECT_EQ(ring_total_size<uint64_t>(50), 74);
 }
 
-// 
+//
 // array_total_size<T>() tests
-// 
+//
 
 TEST(LayoutTest, ArrayTotalSizeChar) {
    // Header(8) + cap * 1
@@ -130,9 +130,9 @@ TEST(LayoutTest, ArrayTotalSizeDouble) {
    EXPECT_EQ(array_total_size<double>(5), 48);
 }
 
-// 
+//
 // Latest<T> layout tests (unified binary format with pthread mutex + condvar)
-// 
+//
 
 TEST(LayoutTest, LatestPthreadSizes) {
    // Print pthread structure sizes for cross-language comparison

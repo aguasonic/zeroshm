@@ -49,14 +49,18 @@ class Barrier {
 
    /// Compile-time validation: Barrier::Header must be exactly 16 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == 16,
-                 "Barrier::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == 16,
+       "Barrier::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, arrived) == BARRIER_ARRIVED_OFFSET,
                  "Barrier::Header.arrived must be at BARRIER_ARRIVED_OFFSET");
-   static_assert(offsetof(Header, generation) == BARRIER_GENERATION_OFFSET,
-                 "Barrier::Header.generation must be at BARRIER_GENERATION_OFFSET");
-   static_assert(offsetof(Header, num_participants) == BARRIER_NUM_PARTICIPANTS_OFFSET,
-                 "Barrier::Header.num_participants must be at BARRIER_NUM_PARTICIPANTS_OFFSET");
+   static_assert(
+       offsetof(Header, generation) == BARRIER_GENERATION_OFFSET,
+       "Barrier::Header.generation must be at BARRIER_GENERATION_OFFSET");
+   static_assert(offsetof(Header, num_participants) ==
+                     BARRIER_NUM_PARTICIPANTS_OFFSET,
+                 "Barrier::Header.num_participants must be at "
+                 "BARRIER_NUM_PARTICIPANTS_OFFSET");
    static_assert(offsetof(Header, _padding) == BARRIER_PADDING_OFFSET,
                  "Barrier::Header._padding must be at BARRIER_PADDING_OFFSET");
 

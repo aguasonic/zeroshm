@@ -22,7 +22,8 @@ constexpr size_t MAX_NAME_SIZE =
     255;   // max total length including null terminator
 
 /// Read-only view of the table header for introspection.
-/// This type exposes header information without exposing mutable state or write methods.
+/// This type exposes header information without exposing mutable state or write
+/// methods.
 struct TableHeaderInfo {
    uint32_t magic;
    uint32_t version;
@@ -33,7 +34,8 @@ struct TableHeaderInfo {
 };
 
 /// Read-only view of a table entry for introspection.
-/// This type exposes entry information without exposing mutable state or write methods.
+/// This type exposes entry information without exposing mutable state or write
+/// methods.
 struct TableEntryView {
    uint64_t hash;
    uint64_t offset;
@@ -105,7 +107,7 @@ constexpr size_t MAX_ELEM_ALIGN = SECTION_ALIGN;
  * instead of accessing the table directly.
  */
 class Table {
-  friend class Memory;
+   friend class Memory;
 
  public:
    struct Header {
@@ -120,20 +122,25 @@ class Table {
 
    /// Compile-time validation: Table::Header must be exactly 32 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == EXPECTED_TABLE_HEADER_SIZE,
-                 "Table::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == EXPECTED_TABLE_HEADER_SIZE,
+       "Table::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, magic) == TABLE_MAGIC_OFFSET,
                  "Table::Header.magic must be at TABLE_MAGIC_OFFSET");
    static_assert(offsetof(Header, version) == TABLE_VERSION_OFFSET,
                  "Table::Header.version must be at TABLE_VERSION_OFFSET");
-   static_assert(offsetof(Header, entry_count) == TABLE_ENTRY_COUNT_OFFSET,
-                 "Table::Header.entry_count must be at TABLE_ENTRY_COUNT_OFFSET");
-   static_assert(offsetof(Header, max_entries) == TABLE_MAX_ENTRIES_OFFSET,
-                 "Table::Header.max_entries must be at TABLE_MAX_ENTRIES_OFFSET");
-   static_assert(offsetof(Header, memory_size) == TABLE_MEMORY_SIZE_OFFSET,
-                 "Table::Header.memory_size must be at TABLE_MEMORY_SIZE_OFFSET");
-   static_assert(offsetof(Header, next_offset) == TABLE_NEXT_OFFSET_OFFSET,
-                 "Table::Header.next_offset must be at TABLE_NEXT_OFFSET_OFFSET");
+   static_assert(
+       offsetof(Header, entry_count) == TABLE_ENTRY_COUNT_OFFSET,
+       "Table::Header.entry_count must be at TABLE_ENTRY_COUNT_OFFSET");
+   static_assert(
+       offsetof(Header, max_entries) == TABLE_MAX_ENTRIES_OFFSET,
+       "Table::Header.max_entries must be at TABLE_MAX_ENTRIES_OFFSET");
+   static_assert(
+       offsetof(Header, memory_size) == TABLE_MEMORY_SIZE_OFFSET,
+       "Table::Header.memory_size must be at TABLE_MEMORY_SIZE_OFFSET");
+   static_assert(
+       offsetof(Header, next_offset) == TABLE_NEXT_OFFSET_OFFSET,
+       "Table::Header.next_offset must be at TABLE_NEXT_OFFSET_OFFSET");
 
    struct Entry {
       uint64_t hash;       // xxhash3-64 of name (seed = 0x2FE7)
@@ -147,11 +154,11 @@ class Table {
 
    /// Entry field offsets within the 384-byte entry slot.
    /// These constants define the binary layout shared across C++, Go, and Rust.
-   static constexpr std::size_t EntryHashOffset   = 0;
+   static constexpr std::size_t EntryHashOffset = 0;
    static constexpr std::size_t EntryOffsetOffset = 8;
-   static constexpr std::size_t EntrySizeOffset   = 16;
-   static constexpr std::size_t EntryNameOffset   = 24;
-   static constexpr std::size_t EntryNameEnd      = 280; // EntryNameOffset + 256
+   static constexpr std::size_t EntrySizeOffset = 16;
+   static constexpr std::size_t EntryNameOffset = 24;
+   static constexpr std::size_t EntryNameEnd = 280;   // EntryNameOffset + 256
 
    /// Compile-time validation: Table::Entry must be exactly 384 bytes and
    /// match the layout expected by Go/Rust implementations.
@@ -435,12 +442,9 @@ class Table {
    [[nodiscard]] TableHeaderInfo header_info() const {
       auto *header = get_header();
       return TableHeaderInfo{
-          from_le(header->magic),
-          from_le(header->version),
-          from_le(header->entry_count),
-          from_le(header->max_entries),
-          from_le(header->memory_size),
-          from_le(header->next_offset)};
+          from_le(header->magic),       from_le(header->version),
+          from_le(header->entry_count), from_le(header->max_entries),
+          from_le(header->memory_size), from_le(header->next_offset)};
    }
 
    /**
@@ -453,10 +457,8 @@ class Table {
       views.reserve(count);
       for (uint32_t i = 0; i < count; ++i) {
          views.push_back(TableEntryView{
-             from_le(entries[i].hash),
-             from_le(entries[i].offset),
-             from_le(entries[i].size),
-             std::string_view(entries[i].name)});
+             from_le(entries[i].hash), from_le(entries[i].offset),
+             from_le(entries[i].size), std::string_view(entries[i].name)});
       }
       return views;
    }

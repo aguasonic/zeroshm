@@ -141,8 +141,7 @@ template <typename T> class Pool {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 

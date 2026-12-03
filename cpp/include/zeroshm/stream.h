@@ -105,16 +105,20 @@ template <typename T> class Stream {
    /// by Go/Rust implementations.
    static_assert(offsetof(Header, sequence) == STREAM_SEQUENCE_OFFSET,
                  "Stream::Header.sequence must be at STREAM_SEQUENCE_OFFSET");
-   static_assert(offsetof(Header, subscribers) == STREAM_SUBSCRIBERS_OFFSET,
-                 "Stream::Header.subscribers must be at STREAM_SUBSCRIBERS_OFFSET");
+   static_assert(
+       offsetof(Header, subscribers) == STREAM_SUBSCRIBERS_OFFSET,
+       "Stream::Header.subscribers must be at STREAM_SUBSCRIBERS_OFFSET");
    static_assert(offsetof(Header, closed) == STREAM_CLOSED_OFFSET,
                  "Stream::Header.closed must be at STREAM_CLOSED_OFFSET");
-   static_assert(offsetof(Header, buffer_capacity) == STREAM_BUFFER_CAPACITY_OFFSET,
-                 "Stream::Header.buffer_capacity must be at STREAM_BUFFER_CAPACITY_OFFSET");
+   static_assert(offsetof(Header, buffer_capacity) ==
+                     STREAM_BUFFER_CAPACITY_OFFSET,
+                 "Stream::Header.buffer_capacity must be at "
+                 "STREAM_BUFFER_CAPACITY_OFFSET");
    static_assert(offsetof(Header, _padding) == STREAM_PADDING_OFFSET,
                  "Stream::Header._padding must be at STREAM_PADDING_OFFSET");
-   static_assert(offsetof(Header, transform_name) == STREAM_TRANSFORM_NAME_OFFSET,
-                 "Stream::Header.transform_name must be at STREAM_TRANSFORM_NAME_OFFSET");
+   static_assert(
+       offsetof(Header, transform_name) == STREAM_TRANSFORM_NAME_OFFSET,
+       "Stream::Header.transform_name must be at STREAM_TRANSFORM_NAME_OFFSET");
 
  private:
    struct FactoryTag {};
@@ -188,8 +192,7 @@ template <typename T> class Stream {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 
@@ -633,8 +636,7 @@ template <> class Stream<void> {
    /// Throws if the underlying memory was opened read-only.
    void check_readonly() const {
       if (memory_.is_readonly()) {
-         throw std::runtime_error(
-             "Operation not allowed on read-only memory");
+         throw std::runtime_error("Operation not allowed on read-only memory");
       }
    }
 

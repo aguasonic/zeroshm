@@ -1,7 +1,8 @@
 // Gauge producer creates a shared memory segment with a Latest<double>
 // structure (simulating a real-time gauge/sensor). It periodically updates
 // the value and the built-in condition variable wakes any blocked consumers.
-// This demonstrates zero-CPU-wait blocking reads via pthread condition variables.
+// This demonstrates zero-CPU-wait blocking reads via pthread condition
+// variables.
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -40,10 +41,10 @@ int main() {
    std::this_thread::sleep_for(std::chrono::seconds(3));
 
    // Update the gauge numUpdates times with 1-second intervals
-   std::cout << "Starting " << numUpdates
-             << " updates at 1-second intervals..." << std::endl;
+   std::cout << "Starting " << numUpdates << " updates at 1-second intervals..."
+             << std::endl;
    for (int i = 1; i <= numUpdates; i++) {
-      double value = static_cast<double>(i) * 1.5;  // 1.5, 3.0, 4.5, ..., 15.0
+      double value = static_cast<double>(i) * 1.5;   // 1.5, 3.0, 4.5, ..., 15.0
       gauge.set(value);
       std::cout << "  Updated gauge to " << value << " (version "
                 << gauge.version() << ")" << std::endl;

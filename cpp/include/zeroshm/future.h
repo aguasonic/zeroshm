@@ -76,8 +76,10 @@ template <typename T> class Future {
                  "Future::Header.state must be at FUTURE_STATE_OFFSET");
    static_assert(offsetof(Header, waiters) == FUTURE_WAITERS_OFFSET,
                  "Future::Header.waiters must be at FUTURE_WAITERS_OFFSET");
-   static_assert(offsetof(Header, completion_time) == FUTURE_COMPLETION_TIME_OFFSET,
-                 "Future::Header.completion_time must be at FUTURE_COMPLETION_TIME_OFFSET");
+   static_assert(offsetof(Header, completion_time) ==
+                     FUTURE_COMPLETION_TIME_OFFSET,
+                 "Future::Header.completion_time must be at "
+                 "FUTURE_COMPLETION_TIME_OFFSET");
 
  private:
    struct FactoryTag {};

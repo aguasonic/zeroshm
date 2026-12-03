@@ -89,8 +89,8 @@ class Memory {
       std::memset(memory_, 0, size_);
    }
 
-   Memory(const std::string &name, size_t size, size_t max_entries,
-          mode_t perm, bool readonly)
+   Memory(const std::string &name, size_t size, size_t max_entries, mode_t perm,
+          bool readonly)
        : name_(name), size_(size), max_entries_(max_entries), fd_(-1),
          memory_(nullptr), table_(nullptr), owner_(size > 0),
          readonly_(readonly), perm_(perm) {
@@ -103,7 +103,8 @@ class Memory {
       }
 
       // Initialize table (owner=false for open, owner=true for create)
-      table_ = std::make_unique<detail::Table>(memory_, max_entries_, size_, owner_);
+      table_ =
+          std::make_unique<detail::Table>(memory_, max_entries_, size_, owner_);
    }
 
    void open(bool readonly = false) {
@@ -268,7 +269,8 @@ class Memory {
    }
 
    /**
-    * Get a std::span view of a single element at specific offset (internal use only).
+    * Get a std::span view of a single element at specific offset (internal use
+    * only).
     */
    template <typename T> std::span<T> span_at(size_t offset) {
       if (offset > size_ - sizeof(T)) {
@@ -308,7 +310,8 @@ class Memory {
       }
 
       // Initialize table
-      table_ = std::make_unique<detail::Table>(memory_, max_entries_, size_, owner_);
+      table_ =
+          std::make_unique<detail::Table>(memory_, max_entries_, size_, owner_);
    }
 
    /**
@@ -321,7 +324,8 @@ class Memory {
     *
     * @param name Shared memory name (e.g., "/myshm")
     * @param max_entries Maximum number of table entries (default 64)
-    * @param perm File permissions (ignored for existing files, stored for consistency)
+    * @param perm File permissions (ignored for existing files, stored for
+    * consistency)
     */
    static Memory open_readonly(const std::string &name, size_t max_entries = 64,
                                mode_t perm = 0600) {

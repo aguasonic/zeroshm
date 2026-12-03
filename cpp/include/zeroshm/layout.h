@@ -13,9 +13,9 @@
 
 namespace zeroshm {
 
-// 
+//
 // Expected structure sizes (must match Go/Rust implementations and spec)
-// 
+//
 
 /// Expected size of Table::Header (magic, version, entry_count, max_entries,
 /// memory_size, next_offset) -- 4+4+4+4+8+8 = 32 bytes
@@ -40,9 +40,9 @@ constexpr std::size_t EXPECTED_ARRAY_HEADER_SIZE = 8;
 /// -- uint32_t2 = 4+4 = 8 bytes
 constexpr std::size_t EXPECTED_LATEST_HEADER_SIZE = 8;
 
-// 
+//
 // Compile-time validation: sizes
-// 
+//
 
 /// Verify that the cross-language constant matches the C++ struct size.
 /// HEADER_SIZE and ENTRY_SIZE come from constants_generated.h (derived from
@@ -52,9 +52,9 @@ static_assert(HEADER_SIZE == EXPECTED_TABLE_HEADER_SIZE,
 static_assert(ENTRY_SIZE == EXPECTED_TABLE_ENTRY_SIZE,
               "ENTRY_SIZE constant must match expected Table::Entry size");
 
-// 
+//
 // Compile-time validation: alignments
-// 
+//
 
 /// All headers must be naturally aligned (no padding issues).
 /// Queue/Ring headers contain atomics which require specific alignment.
@@ -63,9 +63,9 @@ static_assert(alignof(uint32_t) <= SECTION_ALIGN,
 static_assert(alignof(uint64_t) <= SECTION_ALIGN,
               "uint64_t alignment exceeds section alignment guarantee");
 
-// 
+//
 // consteval helpers: compute structure sizes at compile time
-// 
+//
 
 /// Round n up to the next multiple of a (a must be a power of two).
 /// Used by all structure size calculations.
@@ -86,7 +86,8 @@ consteval std::size_t table_total_size(std::size_t max_entries) {
 template <typename T>
 consteval std::size_t queue_total_size(std::size_t capacity) {
    std::size_t seq_array_size = sizeof(std::atomic<uint32_t>) * capacity;
-   std::size_t seq_off = align_up_consteval(sizeof(T) * capacity, SECTION_ALIGN);
+   std::size_t seq_off =
+       align_up_consteval(sizeof(T) * capacity, SECTION_ALIGN);
    return EXPECTED_QUEUE_HEADER_SIZE + seq_off + seq_array_size;
 }
 
@@ -104,9 +105,9 @@ consteval std::size_t array_total_size(std::size_t capacity) {
    return EXPECTED_ARRAY_HEADER_SIZE + capacity * sizeof(T);
 }
 
-// 
+//
 // Latest<T> layout (unified binary format with pthread mutex + condvar)
-// 
+//
 
 /// Binary layout of Latest[T]:
 /// Offset 0:                        header (8 bytes: elem_size u32 +

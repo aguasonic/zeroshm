@@ -7,9 +7,9 @@
 
 using namespace zeroshm;
 
-// 
+//
 // error_message() tests
-// 
+//
 
 TEST(ErrorTest, ErrorMessageSuccess) {
    EXPECT_EQ(error_message(Error::Success), "Success");
@@ -109,9 +109,9 @@ TEST(ErrorTest, ErrorMessageAllCodesNonEmpty) {
    }
 }
 
-// 
+//
 // make_error_code() tests
-// 
+//
 
 TEST(ErrorTest, MakeErrorCodeCategory) {
    std::error_code ec = make_error_code(Error::QueueFull);
@@ -154,9 +154,9 @@ TEST(ErrorTest, MakeErrorCodeDistinctCategories) {
    EXPECT_NE(ec_generic.category().name(), "zeroshm");
 }
 
-// 
+//
 // std::is_error_code_enum trait
-// 
+//
 
 TEST(ErrorTest, IsErrorCodeEnum) {
    static_assert(std::is_error_code_enum<Error>::value,

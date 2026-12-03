@@ -42,16 +42,20 @@ class Semaphore {
 
    /// Compile-time validation: Semaphore::Header must be exactly 16 bytes and
    /// match the layout expected by Go/Rust implementations.
-   static_assert(sizeof(Header) == 16,
-                 "Semaphore::Header size mismatch -- binary format incompatibility");
+   static_assert(
+       sizeof(Header) == 16,
+       "Semaphore::Header size mismatch -- binary format incompatibility");
    static_assert(offsetof(Header, count) == SEMAPHORE_COUNT_OFFSET,
                  "Semaphore::Header.count must be at SEMAPHORE_COUNT_OFFSET");
-   static_assert(offsetof(Header, waiting) == SEMAPHORE_WAITING_OFFSET,
-                 "Semaphore::Header.waiting must be at SEMAPHORE_WAITING_OFFSET");
-   static_assert(offsetof(Header, max_count) == SEMAPHORE_MAX_COUNT_OFFSET,
-                 "Semaphore::Header.max_count must be at SEMAPHORE_MAX_COUNT_OFFSET");
-   static_assert(offsetof(Header, _padding) == SEMAPHORE_PADDING_OFFSET,
-                 "Semaphore::Header._padding must be at SEMAPHORE_PADDING_OFFSET");
+   static_assert(
+       offsetof(Header, waiting) == SEMAPHORE_WAITING_OFFSET,
+       "Semaphore::Header.waiting must be at SEMAPHORE_WAITING_OFFSET");
+   static_assert(
+       offsetof(Header, max_count) == SEMAPHORE_MAX_COUNT_OFFSET,
+       "Semaphore::Header.max_count must be at SEMAPHORE_MAX_COUNT_OFFSET");
+   static_assert(
+       offsetof(Header, _padding) == SEMAPHORE_PADDING_OFFSET,
+       "Semaphore::Header._padding must be at SEMAPHORE_PADDING_OFFSET");
 
    struct FactoryTag {};
 
@@ -124,9 +128,9 @@ class Semaphore {
    inline bool try_decrement_count() {
       int32_t current = header_->count.load(std::memory_order_acquire);
       if (current > 0) {
-         return header_->count.compare_exchange_weak(
-             current, current - 1, std::memory_order_acquire,
-             std::memory_order_relaxed);
+         return header_->count.compare_exchange_weak(current, current - 1,
+                                                     std::memory_order_acquire,
+                                                     std::memory_order_relaxed);
       }
       return false;
    }

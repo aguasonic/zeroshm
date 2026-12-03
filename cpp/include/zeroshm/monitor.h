@@ -133,8 +133,7 @@ class Monitor {
       if (!mem_.find(counter_name, counter_offset, counter_size)) {
          throw std::runtime_error("Monitor counter not found");
       }
-      waiting_count_ =
-          mem_.ptr_at<std::atomic<uint32_t>>(counter_offset);
+      waiting_count_ = mem_.ptr_at<std::atomic<uint32_t>>(counter_offset);
    }
 
    Memory &mem_;
